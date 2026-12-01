@@ -36,7 +36,8 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-IN" className={inter.variable}>
-      <body>
+      {/* Browser extensions such as Grammarly can add body attributes before hydration. */}
+      <body suppressHydrationWarning>
         <Script
           id="consent-default"
           strategy="beforeInteractive"
