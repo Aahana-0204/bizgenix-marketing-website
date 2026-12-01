@@ -20,6 +20,16 @@ export class GoogleApiError extends Error {
     super("Google Calendar request failed");
   }
 }
+export class GoogleRefreshError extends AppError {
+  constructor(
+    public readonly code: "GOOGLE_REFRESH_RECONNECT" | "GOOGLE_REFRESH_FAILED",
+  ) {
+    super(
+      503,
+      "We can’t reach the calendar right now. Please try again later.",
+    );
+  }
+}
 export class GoogleCalendar {
   constructor(
     private config: {
@@ -46,11 +56,17 @@ export class GoogleCalendar {
       signal: AbortSignal.timeout(12000),
       cache: "no-store",
     });
-    if (!response.ok)
-      throw new AppError(
-        503,
-        "A host calendar needs to be reconnected. Please try again later.",
+    if (!response.ok) {
+      const body: unknown = await response.json().catch(() => null);
+      const reconnect =
+        typeof body === "object" &&
+        body !== null &&
+        "error" in body &&
+        body.error === "invalid_grant";
+      throw new GoogleRefreshError(
+        reconnect ? "GOOGLE_REFRESH_RECONNECT" : "GOOGLE_REFRESH_FAILED",
       );
+    }
     return z.object({ access_token: z.string() }).parse(await response.json())
       .access_token;
   }

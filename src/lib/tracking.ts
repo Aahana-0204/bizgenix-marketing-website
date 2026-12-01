@@ -1,5 +1,6 @@
 "use client";
 export type Consent = "accepted" | "rejected";
+const sentEvents = new Set<string>();
 export const attributionKeys = [
   "utm_source",
   "utm_medium",
@@ -33,10 +34,14 @@ export function track(
   onceKey?: string,
 ) {
   if (consentChoice() !== "accepted") return;
-  try {
-    if (onceKey && sessionStorage.getItem(`event:${onceKey}`)) return;
-    if (onceKey) sessionStorage.setItem(`event:${onceKey}`, "1");
-  } catch {}
+  if (onceKey) {
+    if (sentEvents.has(onceKey)) return;
+    try {
+      if (sessionStorage.getItem(`event:${onceKey}`)) return;
+      sessionStorage.setItem(`event:${onceKey}`, "1");
+    } catch {}
+    sentEvents.add(onceKey);
+  }
   const entry = { event, ...data };
   window.dataLayer ||= [];
   window.dataLayer.push(entry);

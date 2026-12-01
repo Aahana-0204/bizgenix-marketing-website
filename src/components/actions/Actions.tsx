@@ -14,8 +14,9 @@ const BookingModal = dynamic(() => import("../booking/BookingModal"), {
   ),
 });
 type Kind = "demo" | "plan" | "start";
+type BookingSource = "website" | "guided_tour";
 const Context = createContext<{
-  open: (kind: Kind, plan?: string) => void;
+  open: (kind: Kind, plan?: string, source?: BookingSource) => void;
   config: PublicSite;
 } | null>(null);
 export function ActionProvider({
@@ -30,7 +31,7 @@ export function ActionProvider({
     plan?: string;
   } | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
-  function open(kind: Kind, plan?: string) {
+  function open(kind: Kind, plan?: string, source: BookingSource = "website") {
     trigger.current = document.activeElement as HTMLElement;
     if (kind === "start") {
       track("get_started_click");
@@ -39,6 +40,7 @@ export function ActionProvider({
         return;
       }
     }
+    if (kind !== "plan" && !intent) track("demo_booking_opened", { source });
     setIntent({ kind: kind === "demo" ? "demo" : "plan", plan });
   }
   return (
@@ -53,7 +55,11 @@ export function ActionProvider({
         <Dialog.Portal>
           <Dialog.Overlay className="modal-overlay" />
           <Dialog.Content
-            className="modal-content"
+            className={
+              intent?.kind === "demo"
+                ? "modal-content modal-content--demo"
+                : "modal-content"
+            }
             aria-describedby="modal-description"
             onCloseAutoFocus={(event) => {
               event.preventDefault();
@@ -72,6 +78,7 @@ export function ActionProvider({
                 kind={intent.kind}
                 plan={intent.plan}
                 config={config}
+                onPlanEnquiry={() => setIntent({ kind: "plan" })}
               />
             )}
           </Dialog.Content>
@@ -85,11 +92,13 @@ export function Action({
   kind = "demo",
   plan,
   className = "",
+  source,
 }: {
   children: React.ReactNode;
   kind?: Kind;
   plan?: string;
   className?: string;
+  source?: BookingSource;
 }) {
   const context = useContext(Context);
   return (
@@ -102,7 +111,7 @@ export function Action({
       onFocus={() => {
         void import("../booking/BookingModal");
       }}
-      onClick={() => context?.open(kind, plan)}
+      onClick={() => context?.open(kind, plan, source)}
     >
       {children}
     </button>

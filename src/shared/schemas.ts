@@ -62,18 +62,20 @@ export const webhookSchema = z
       "BOOKING_RESCHEDULED",
       "BOOKING_CANCELLED",
       "BOOKING_REQUESTED",
+      "BOOKING_REJECTED",
     ]),
     createdAt: z.iso.datetime(),
     payload: z
       .object({
         uid: z.string().min(1).max(200),
+        eventTypeId: z.number().int().positive().optional(),
         startTime: z.iso.datetime(),
         endTime: z.iso.datetime(),
         rescheduleUid: z.string().optional(),
         rescheduledFromUid: z.string().optional(),
         status: z.string().optional(),
-        requiresConfirmation: z.boolean().optional(),
-        metadata: z.record(z.string(), z.unknown()).optional(),
+        requiresConfirmation: z.boolean().nullish(),
+        metadata: z.record(z.string(), z.unknown()).nullish(),
         attendees: z
           .array(
             z.object({ email: z.email(), timeZone: z.string().optional() }),
@@ -82,12 +84,13 @@ export const webhookSchema = z
         organizer: z
           .object({
             name: z.string().optional(),
+            username: z.string().optional(),
             email: z.email().optional(),
             timeZone: z.string().optional(),
           })
           .optional(),
         videoCallData: z.object({ url: z.string().optional() }).optional(),
-        location: z.string().optional(),
+        location: z.string().nullish(),
       })
       .passthrough(),
   })

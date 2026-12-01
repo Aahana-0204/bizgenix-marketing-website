@@ -10,10 +10,12 @@ import {
 } from "@/domain/scheduling";
 import {
   GoogleApiError,
+  GoogleRefreshError,
   type GoogleCalendar,
   type GoogleEvent,
 } from "@/infrastructure/google/calendar";
 import { hash, safeMeetingUrl } from "@/lib/security";
+import { logger } from "@/infrastructure/logger";
 
 export class GoogleScheduling {
   constructor(
@@ -33,14 +35,9 @@ export class GoogleScheduling {
     if (!connections.length)
       throw new AppError(
         503,
-        "Our booking calendar is being connected. Your details are saved. Please try again shortly.",
+        "We can’t check demo times right now. Please try again later.",
       );
-    return Promise.all(
-      connections.map(async (c) => ({
-        email: c.email,
-        token: await this.google.accessToken(c.encryptedRefreshToken),
-      })),
-    );
+    return connections;
   }
   private activeHolds(): Prisma.CalendarReservationWhereInput {
     return {
@@ -52,17 +49,40 @@ export class GoogleScheduling {
     const start = new Date(`${date}T00:00:00+05:30`);
     const end = new Date(start.getTime() + 86400000);
     const pad = this.rules.bufferMinutes * 60000;
-    return Promise.all(
-      connections.map(async (host) => ({
-        ...host,
-        busy: await this.google.busy(
-          host.token,
-          host.email,
-          new Date(start.getTime() - pad).toISOString(),
-          new Date(end.getTime() + pad).toISOString(),
-        ),
-      })),
+    const checks = await Promise.allSettled(
+      connections.map(async (host) => {
+        const token = await this.google.accessToken(host.encryptedRefreshToken);
+        return {
+          email: host.email,
+          busy: await this.google.busy(
+            token,
+            host.email,
+            new Date(start.getTime() - pad).toISOString(),
+            new Date(end.getTime() + pad).toISOString(),
+          ),
+        };
+      }),
     );
+    const available = checks.flatMap((check, index) => {
+      if (check.status === "fulfilled") return [check.value];
+      logger.warn(
+        {
+          code:
+            check.reason instanceof GoogleRefreshError
+              ? check.reason.code
+              : "GOOGLE_CALENDAR_HOST_CHECK_FAILED",
+          hostIndex: this.hosts.indexOf(connections[index].email) + 1,
+        },
+        "Host excluded from availability",
+      );
+      return [];
+    });
+    if (!available.length)
+      throw new AppError(
+        503,
+        "We can’t check demo times right now. Please try again later.",
+      );
+    return available;
   }
   async availability(date: string) {
     const candidates = candidateSlots(date, this.rules);
@@ -249,12 +269,18 @@ export class GoogleScheduling {
     },
   ) {
     const connections = await this.connections(reservation.presenter);
-    const host = connections.find((c) => c.email === reservation.presenter);
-    if (!host)
+    const connection = connections.find(
+      (c) => c.email === reservation.presenter,
+    );
+    if (!connection)
       throw new AppError(
         503,
         "The assigned calendar needs attention. Please try again later.",
       );
+    const host = {
+      email: connection.email,
+      token: await this.google.accessToken(connection.encryptedRefreshToken),
+    };
     let event = await this.google.event(
       host.token,
       host.email,

@@ -14,6 +14,7 @@ export function mapLead(lead: Lead) {
     plan_interest: lead.planInterest,
     interested_in: lead.interestedIn,
     lead_status: lead.status,
+    assigned_owner: lead.assignedOwner,
     consent_time: lead.consentAt.toISOString(),
     consent_source: lead.consentSource,
     ...lead.attribution,
@@ -26,8 +27,11 @@ export function mapBooking(lead: Lead, booking: Booking) {
     booking_id: booking.calBookingUid,
     booking_status: booking.status,
     booked_start_at: booking.startAt.toISOString(),
+    booked_end_at: booking.endAt.toISOString(),
     timezone: booking.timezone,
     presenter: booking.presenter,
+    assigned_owner: lead.assignedOwner,
+    lead_status: lead.status,
     meeting_url: booking.meetingUrl,
   };
 }

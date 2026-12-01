@@ -79,23 +79,9 @@ The app uses per-recipient idempotency keys. Inspect [Resend domain instructions
 
 ## 5. Scheduling
 
-**Current setup: direct Google Calendar, one available host, 30-minute demos.** Follow [Google Calendar setup](docs/GOOGLE_CALENDAR_SETUP.md) to configure OAuth, migrate the database and connect Pranesh and Khushi. Cal.com is not required for this path. The instructions below are only for the optional legacy adapter (`SCHEDULING_PROVIDER=calcom`).
+For the presenter picker and inline Cal.com booking, set `SCHEDULING_PROVIDER=calcom` and follow [Cal.com booking setup](docs/CALCOM_BOOKING_SETUP.md). Each configured presenter needs a separate event type and a connected calendar.
 
-### Legacy Cal.com scheduling and signed webhook
-
-1. Create/sign in to the approved Cal.com workspace. Invite Pranesh and Khushi to the team.
-2. Each presenter opens **Settings → Calendars**, connects the actual calendar, selects conflict calendars and the calendar receiving bookings, and sets availability/timezone.
-3. In **Event Types**, create a team **Round Robin** event. Set the agreed title and duration (proposed 20 minutes), assign presenters and confirm availability.
-4. Set timezone to Asia/Kolkata. Configure approved buffer, minimum notice, booking horizon, cancellation/reschedule policy and conferencing. These belong in Cal.com, not hardcoded slot generation.
-5. Decide whether manual confirmation is required. If enabled, pending bookings must remain pending until BOOKING_CONFIRMED.
-6. Add required name/email plus phone and any business questions using the booking-question identifiers you actually configure. The embed prepopulates name, email, phone and notes; validate these against the real event.
-7. Open **Embed** for the event and copy its Cal path (the part after `https://cal.com/`) into NEXT_PUBLIC_CALCOM_LINK. Do not paste a full URL. The application has an isolated namespace per lead.
-8. Generate a long random secret, e.g. `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Store it as CALCOM_WEBHOOK_SECRET and use the same value in Cal.com.
-9. Open **Settings → Developer → Webhooks → New Webhook** (or the event’s webhook settings). Subscriber URL: `https://getcrm.bizgenix.ai/api/webhooks/calcom`. Enable BOOKING_CREATED, BOOKING_CONFIRMED, BOOKING_REQUESTED, BOOKING_RESCHEDULED and BOOKING_CANCELLED where available. Save the secret and activate the webhook. Keep the standard provider payload; custom templates can remove required fields.
-10. Make a real staging booking. Check Cal delivery logs, Booking/WebhookEvent rows, lead status, internal notification and actual attendee email. Reschedule and cancel it; replay a delivery and confirm no duplicate jobs/conversions.
-11. Confirm `metadata[leadId]` survives into the signed payload on your event. If unsupported, the implemented fallback correlates by attendee email; notes also carry an opaque reference. Avoid shared-email ambiguity and verify this before release.
-
-The current embed uses bookingSuccessfulV2, which can indicate an unconfirmed request. The UI polls the protected backend for up to 30 seconds and only shows a booked state after a signed webhook persisted confirmation. If embed events are blocked, users can open the public event page and select **Check confirmation**. [Embed events](https://cal.com/help/embedding/embed-events), [webhook signature reference](https://cal.com/help/webhooks). Do not disable signature validation to fix webhook errors.
+For direct Google Calendar scheduling, set `SCHEDULING_PROVIDER=google` and follow [Google Calendar setup](docs/GOOGLE_CALENDAR_SETUP.md).
 
 ## 6. CRM contract and routing
 
@@ -145,6 +131,18 @@ Sheets is deliberately rejected until its authenticated adapter and privacy cont
 
 ## 10. Go-live and rollback
 
+### Get CRM legal review
+
+The contact details and published URLs in `.env.example` are configured for local verification. Bizgenix must review the updated policy and terms before releasing the booking form with those links.
+
+- **Terms of Service, section 2 (Services).** Ask the Bizgenix legal-site owner to replace the architecture and interior services description. Proposed replacement for review: “Bizgenix AI Solutions Pvt. Ltd. provides AI products and related services, including Bizgenix CRM.” [Published Terms](https://bizgenix.ai/terms)
+- **Privacy Policy, sections 2, 5, 8, 9 and 10.** Ask the legal-site owner to describe the Cal.com scheduling data flow: the embed receives the visitor’s name, email and booking reference, and the signed webhook returns booking information for the matching CRM lead. Describe the calendar invite, guest and presenter confirmations, and the configured guest reminder. Confirm actual provider roles, retention periods and how a deletion request is handled across the CRM, Cal.com and the connected calendar before publishing. [Published Privacy Policy](https://bizgenix.ai/privacy-policy)
+- **Live checks after approval and release.** In fresh desktop and mobile sessions, verify the footer shows no `Preview TODO`, the contact links target `mailto:info@bizgenix.ai` and `tel:+918780671906`, and both legal URLs return HTTP 200 with the reviewed copy. Open Book Free Demo, continue to the contact details, and verify the form and footer have the same Privacy Policy URL. No booking is needed for these link checks.
+
+### Launch checklist
+
+- [ ] Verify the staged Get CRM build uses `SCHEDULING_PROVIDER=calcom` and only Shivam’s approved event. Complete the signed webhook acceptance checks before promoting the build. [Cal.com booking setup](docs/CALCOM_BOOKING_SETUP.md)
+- [ ] After promotion, inspect the public page’s `X-Robots-Tag`, robots metadata, and `robots.txt`. Confirm indexing matches the launch decision and keep staging excluded from indexing. `APP_ENV=production` removes the preview indexing restrictions and enables production configuration checks.
 - [ ] Official brand SVG and verified screenshot/feature flags reviewed; no invented evidence or client prices.
 - [ ] Approved billing duration, entitlements, usage charges and Get Started/payment owner resolved.
 - [ ] Contact, privacy and terms are approved and visible; retention/deletion process has an owner.

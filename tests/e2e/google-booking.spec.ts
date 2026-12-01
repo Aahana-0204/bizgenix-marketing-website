@@ -126,16 +126,26 @@ test("an ambiguous calendar response locks and retries the same host and time", 
   page,
 }) => {
   await mockAvailability(page);
+  let leadRequests = 0;
+  await page.route("**/api/leads", (route) => {
+    leadRequests++;
+    return route.fallback();
+  });
+  let returnCalendarError!: () => void;
+  const firstResponse = new Promise<void>((resolve) => {
+    returnCalendarError = resolve;
+  });
   const requests: { startAt: string; presenter: string }[] = [];
   await page.route("**/api/bookings", async (route) => {
     const data = route.request().postDataJSON();
     requests.push(data);
-    if (requests.length === 1)
+    if (requests.length === 1) {
+      await firstResponse;
       await route.fulfill({
         status: 503,
         json: { error: "Please retry the same time." },
       });
-    else
+    } else
       await route.fulfill({
         json: {
           status: "CONFIRMED",
@@ -149,13 +159,29 @@ test("an ambiguous calendar response locks and retries the same host and time", 
   await openCalendar(page);
   await selectFirstSlot(page);
   await fillDetails(page);
-  await page.getByRole("button", { name: /Book with Khushi/ }).click();
+  const submit = page.getByRole("button", { name: /Book with Khushi/ });
+  await submit.scrollIntoViewIfNeeded();
+  const position = (await submit.boundingBox())!;
+  await page.mouse.dblclick(
+    position.x + position.width / 2,
+    position.y + position.height / 2,
+  );
+  try {
+    await expect.poll(() => requests.length).toBe(1);
+    expect(leadRequests).toBe(1);
+  } finally {
+    returnCalendarError();
+  }
+  await expect(page.getByRole("alert")).toContainText(
+    "Please retry the same time",
+  );
   await expect(page.getByRole("button", { name: "Change" })).toBeDisabled();
   await page.getByRole("button", { name: "Check and retry booking" }).click();
   await expect(
     page.getByRole("heading", { name: "You’re booked." }),
   ).toBeVisible();
   expect(requests).toHaveLength(2);
+  expect(leadRequests).toBe(1);
   expect(requests[0]).toEqual(requests[1]);
 });
 
@@ -173,4 +199,32 @@ test("availability is public but booking still requires a valid booking session"
     headers: { Origin: "http://localhost:3100" },
   });
   expect(booking.status()).toBe(401);
+});
+
+test("unavailable calendars offer retry and the existing plan enquiry", async ({
+  page,
+}) => {
+  let attempts = 0;
+  await page.route("**/api/availability?**", (route) => {
+    attempts++;
+    return route.fulfill({
+      status: 503,
+      json: { error: "A host calendar needs to be reconnected." },
+    });
+  });
+  await openCalendar(page);
+  await expect(
+    page.getByText("We can’t check demo times right now."),
+  ).toBeVisible();
+  await expect(page.getByText(/needs to be reconnected/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Check availability again" }).click();
+  await expect.poll(() => attempts).toBe(2);
+  await page.getByRole("button", { name: "Ask about CRM plans" }).click();
+  await expect(
+    page.getByRole("combobox", { name: "Plan interest" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "You’re booked." }),
+  ).toHaveCount(0);
+  await expect(page.getByText(/TODO: approved URL/)).toHaveCount(0);
 });

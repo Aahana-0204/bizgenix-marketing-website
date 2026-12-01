@@ -1,18 +1,12 @@
 import { landing } from "@/content/landing";
 import { Action } from "../actions/Actions";
 import { Icon } from "../ui/Icon";
+import { ProofWorkflow } from "./ProofWorkflow";
 export function Proof() {
   return (
     <section className="proof-section story">
       <div className="container proof-inner">
-        <div className="proof-orbit" aria-hidden="true">
-          <div />
-          <div />
-          <div />
-          <span>
-            <Icon name="pipeline" size={48} />
-          </span>
-        </div>
+        <ProofWorkflow />
         <div className="proof-copy">
           <div className="eyebrow">LESS GUESSWORK. MORE CLARITY.</div>
           <h2>{landing.proof.title}</h2>

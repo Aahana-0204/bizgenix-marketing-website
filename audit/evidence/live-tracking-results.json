@@ -1,0 +1,87 @@
+{
+  "testedAt": "2026-11-23T12:03:38.830Z",
+  "before": {
+    "dataLayer": [
+      {
+        "0": "consent",
+        "1": "default",
+        "2": {
+          "ad_storage": "denied",
+          "analytics_storage": "denied",
+          "ad_user_data": "denied",
+          "ad_personalization": "denied"
+        }
+      }
+    ],
+    "consent": null,
+    "gtmScripts": [
+      "https://getcrm.bizgenix.ai/_next/static/chunks/153xi8mcbcpe8.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/174i9h0x6w3u2.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/1jnyye2pisap6.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/turbopack-2c3mg3r-05n1w.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/0b5m0h2zd1cqk.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/3q8q49sgsraq9.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/2wr_6dphyfveb.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/393ou-fzt7-kx.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/04v6p-_25b930.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/1sylmb33tr0rt.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/0gs37gkj0u43p.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/0cz1d0mv5g_q7.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/0a9empbenuoz5.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/38j3fcw-12i8q.js"
+    ]
+  },
+  "after": {
+    "dataLayer": [
+      {
+        "0": "consent",
+        "1": "default",
+        "2": {
+          "ad_storage": "denied",
+          "analytics_storage": "denied",
+          "ad_user_data": "denied",
+          "ad_personalization": "denied"
+        }
+      },
+      [
+        "consent",
+        "update",
+        {
+          "analytics_storage": "granted",
+          "ad_storage": "granted",
+          "ad_user_data": "granted",
+          "ad_personalization": "granted"
+        }
+      ],
+      {
+        "event": "consent_granted",
+        "utm_source": "audit",
+        "utm_medium": "test",
+        "utm_campaign": "tracking_qa"
+      }
+    ],
+    "consent": "accepted",
+    "gtmScripts": [
+      "https://getcrm.bizgenix.ai/_next/static/chunks/153xi8mcbcpe8.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/174i9h0x6w3u2.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/1jnyye2pisap6.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/turbopack-2c3mg3r-05n1w.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/0b5m0h2zd1cqk.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/3q8q49sgsraq9.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/2wr_6dphyfveb.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/393ou-fzt7-kx.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/04v6p-_25b930.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/1sylmb33tr0rt.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/0gs37gkj0u43p.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/0cz1d0mv5g_q7.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/0a9empbenuoz5.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/0783p86xu_snz.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/16d2pgmj-gjbm.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/1a5hma8de8o7q.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/2uhbnpfbip2--.js",
+      "https://getcrm.bizgenix.ai/_next/static/chunks/38j3fcw-12i8q.js"
+    ],
+    "cookies": "bizgenix-attribution=%7B%22utm_source%22%3A%22audit%22%2C%22utm_medium%22%3A%22test%22%2C%22utm_campaign%22%3A%22tracking_qa%22%2C%22landing_page_url%22%3A%22https%3A%2F%2Fgetcrm.bizgenix.ai%2F%22%2C%22referrer%22%3A%22%22%7D"
+  },
+  "requests": []
+}

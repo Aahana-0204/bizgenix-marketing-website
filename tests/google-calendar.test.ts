@@ -26,6 +26,43 @@ const rules: SchedulingRules = {
   weekdays: [1, 2, 3, 4, 5],
 };
 describe("automatic slots for a connected host", () => {
+  it("offers slots only from a verified host when the other connection fails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-25T00:00:00Z"));
+    try {
+      const hosts = ["pranesh@bizgenix.ai", "khushi@bizgenix.ai"];
+      const db = {
+        googleCalendarConnection: {
+          findMany: vi.fn().mockResolvedValue(
+            hosts.map((email) => ({
+              email,
+              encryptedRefreshToken: email,
+            })),
+          ),
+        },
+        calendarReservation: { findMany: vi.fn().mockResolvedValue([]) },
+      } as unknown as PrismaClient;
+      const accessToken = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("revoked"))
+        .mockResolvedValue("test-access");
+      const busy = vi.fn().mockResolvedValue([]);
+      const google = { accessToken, busy } as unknown as GoogleCalendar;
+      const scheduler = new GoogleScheduling(db, google, rules, hosts);
+      const slots = await scheduler.availability("2026-10-26");
+      expect(slots).toHaveLength(15);
+      expect(new Set(slots.map(({ presenter }) => presenter))).toEqual(
+        new Set([hosts[1]]),
+      );
+      expect(busy).toHaveBeenCalledTimes(1);
+      busy.mockRejectedValue(new Error("provider unavailable"));
+      await expect(scheduler.availability("2026-10-26")).rejects.toMatchObject({
+        status: 503,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("offers Pranesh's slots while the second host is unconnected, and removes his busy periods", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-25T00:00:00Z"));
@@ -188,6 +225,22 @@ describe("Google Calendar API contracts", () => {
     clientSecret: "secret",
     tokenKey: "ab".repeat(32),
   };
+  it("distinguishes revoked authorization from a transient refresh failure", async () => {
+    const http = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json({ error: "invalid_grant" }, { status: 400 }),
+      )
+      .mockResolvedValueOnce(new Response("", { status: 503 }));
+    const google = new GoogleCalendar(config, http);
+    const token = encryptRefreshToken("refresh", config.tokenKey);
+    await expect(google.accessToken(token)).rejects.toMatchObject({
+      code: "GOOGLE_REFRESH_RECONNECT",
+    });
+    await expect(google.accessToken(token)).rejects.toMatchObject({
+      code: "GOOGLE_REFRESH_FAILED",
+    });
+  });
   it("refreshes authorization on the server without exposing the refresh token", async () => {
     const http = vi
       .fn<typeof fetch>()
