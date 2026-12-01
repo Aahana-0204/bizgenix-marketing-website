@@ -78,7 +78,6 @@ export default function Home() {
         <div className="container">
           <div className="footer-top">
             <Brand logo={site.logo} logoFormat={site.logoFormat} />
-            <p>Clarity for your next chapter.</p>
             <a href="#top" className="back-top">
               Back to top
               <Icon name="arrow" size={17} />
@@ -86,32 +85,28 @@ export default function Home() {
           </div>
           <div className="footer-bottom">
             <span>© {new Date().getFullYear()} Bizgenix AI</span>
-            <div>
-              {site.contactEmail && (
-                <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
-              )}
-              {site.contactPhone && (
-                <a href={`tel:${site.contactPhone.replace(/[^+0-9]/g, "")}`}>
-                  {site.contactPhone}
-                </a>
-              )}
-              {site.privacyUrl && <a href={site.privacyUrl}>Privacy Policy</a>}
-              {site.termsUrl && <a href={site.termsUrl}>Terms</a>}
-            </div>
-          </div>
-          {!site.production &&
-            (!site.contactEmail ||
-              !site.privacyUrl ||
-              !site.termsUrl ||
-              !site.logo) && (
-              <p className="dev-note">
-                Preview TODO:{" "}
-                {(!site.logo ? "official SVG · " : "") +
-                  (!site.contactEmail ? "contact details · " : "") +
-                  (!site.privacyUrl ? "Privacy URL · " : "") +
-                  (!site.termsUrl ? "Terms URL" : "")}
-              </p>
+            {(site.contactEmail ||
+              site.contactPhone ||
+              site.privacyUrl ||
+              site.termsUrl) && (
+              <div>
+                {site.contactEmail && (
+                  <a href={`mailto:${site.contactEmail}`}>
+                    {site.contactEmail}
+                  </a>
+                )}
+                {site.contactPhone && (
+                  <a href={`tel:${site.contactPhone.replace(/[^+0-9]/g, "")}`}>
+                    {site.contactPhone}
+                  </a>
+                )}
+                {site.privacyUrl && (
+                  <a href={site.privacyUrl}>Privacy Policy</a>
+                )}
+                {site.termsUrl && <a href={site.termsUrl}>Terms</a>}
+              </div>
             )}
+          </div>
         </div>
       </footer>
       <div className="mobile-cta">

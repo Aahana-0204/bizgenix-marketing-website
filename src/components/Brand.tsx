@@ -18,8 +18,8 @@ export function Brand({
         <Image
           src={logoSrc}
           alt="Bizgenix AI"
-          width={200}
-          height={55}
+          width={2172}
+          height={724}
           priority
         />
       ) : (

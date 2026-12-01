@@ -44,7 +44,15 @@ export class ExternalDelivery implements Delivery {
       return;
     }
     if (job.type === "NOTIFY_TEAM") {
-      const to = recipients(booking ? "booking" : "lead", booking?.presenter);
+      const to =
+        booking?.provider === "calcom"
+          ? recipients("lead").filter(
+              (email) =>
+                email.toLowerCase() !== booking.presenter?.toLowerCase() &&
+                email.toLowerCase() !== lead.email.toLowerCase(),
+            )
+          : recipients(booking ? "booking" : "lead", booking?.presenter);
+      if (!to.length && booking?.provider === "calcom") return;
       if (!env.RESEND_API_KEY || !env.EMAIL_FROM || !to.length)
         throw new Error("NOTIFICATION_NOT_CONFIGURED");
       const resend = new Resend(env.RESEND_API_KEY);
@@ -53,7 +61,7 @@ export class ExternalDelivery implements Delivery {
         const qualifier = email === env.ROUTE_QUALIFIER_EMAIL;
         const text = qualifier
           ? `Lead ${lead.id}\n${lead.fullName} | ${lead.companyName}\nEmail: ${lead.email}\nPhone: ${lead.phoneE164}\nInterest: ${lead.interestedIn || lead.planInterest || lead.kind}\nIndustry: ${lead.industry || "Not supplied"}\nTeam: ${lead.teamSize}\nChallenge: ${lead.painPoint || "Not supplied"}${booking ? `\nBooking: ${booking.status}\n${booking.startAt.toISOString()} (${booking.timezone})` : ""}`
-          : `Demo ${booking?.status}: ${lead.companyName}\nContact: ${lead.fullName} (${lead.email})\nTime: ${booking?.startAt.toISOString()} (${booking?.timezone})\nMeeting: ${booking?.meetingUrl || "See Cal.com"}\nLead reference: ${lead.id}`;
+          : `Demo ${booking?.status}: ${lead.companyName}\nContact: ${lead.fullName} (${lead.email})\nTime: ${booking?.startAt.toISOString()} (${booking?.timezone})\nMeeting: ${booking?.meetingUrl || "See the calendar event"}\nLead reference: ${lead.id}`;
         const result = await resend.emails.send(
           {
             from: env.EMAIL_FROM,
@@ -93,8 +101,6 @@ export class ExternalDelivery implements Delivery {
                 event_source_url:
                   lead.attribution.landing_page_url || env.NEXT_PUBLIC_SITE_URL,
                 user_data: {
-                  em: [hash(lead.email)],
-                  ph: [hash(lead.phoneE164.replace(/\D/g, ""))],
                   external_id: [hash(lead.id)],
                   fbp: lead.attribution._fbp,
                   fbc: lead.attribution._fbc,

@@ -106,12 +106,84 @@ export const landing = {
   },
   process: {
     title: "From First Enquiry to the Next Right Action.",
+    company: "Northstar Office Supply",
     steps: [
-      ["Capture", "Keep incoming business enquiries organized."],
-      ["Qualify", "Understand needs and assign a sales owner."],
-      ["Follow Up", "Track conversations, reminders and next actions."],
-      ["Demonstrate", "Schedule a relevant live product session."],
-      ["Convert", "Move qualified opportunities through proposal and closing."],
+      {
+        label: "Capture",
+        icon: "plus",
+        title: "Give every enquiry a place.",
+        description:
+          "Save what the customer asked for and where the enquiry came from so the team can pick it up with context.",
+        next: "Assign a sales owner.",
+        view: "Lead details",
+        status: "New enquiry",
+        fields: [
+          ["Source", "Website enquiry"],
+          ["Owner", "Unassigned"],
+        ],
+        activity: "Looking for a shared place to track sales follow-ups.",
+      },
+      {
+        label: "Qualify",
+        icon: "users",
+        title: "Find out what the team needs.",
+        description:
+          "The sales owner records the team’s needs so the next conversation can focus on the right workflow.",
+        next: "Set a follow-up for Priya.",
+        view: "Lead details",
+        status: "Contacted",
+        fields: [
+          ["Owner", "Priya Shah"],
+          ["Team size", "5 sales users"],
+        ],
+        activity:
+          "The team wants clearer ownership when new enquiries come in.",
+      },
+      {
+        label: "Follow Up",
+        icon: "clock",
+        title: "Make the next call visible.",
+        description:
+          "Log the conversation and add a callback reminder where the sales owner can see it.",
+        next: "Priya calls on Thursday.",
+        view: "Follow-up task",
+        status: "Open task",
+        fields: [
+          ["Assigned to", "Priya Shah"],
+          ["Due", "Thursday · 11:00 AM"],
+        ],
+        activity: "Check whether the team is ready for a lead handoff demo.",
+      },
+      {
+        label: "Demonstrate",
+        icon: "pipeline",
+        title: "Show the workflow they asked for.",
+        description:
+          "Record the demo in the pipeline so the next conversation starts with the customer’s priorities.",
+        next: "Priya walks through the lead handoff.",
+        view: "Sales pipeline",
+        status: "Demo booked",
+        fields: [
+          ["Owner", "Priya Shah"],
+          ["Demo", "Friday · 2:00 PM"],
+        ],
+        activity: "Agenda: assign a new enquiry and add a callback.",
+      },
+      {
+        label: "Convert",
+        icon: "success",
+        title: "Record the outcome.",
+        description:
+          "Update the opportunity when the customer decides so the rest of the team can see the result.",
+        next: "Record the handoff in the lead notes.",
+        view: "Sales pipeline",
+        status: "Won",
+        fields: [
+          ["Owner", "Priya Shah"],
+          ["Outcome", "Customer confirmed"],
+        ],
+        activity: "Northstar confirmed it will move ahead with the CRM.",
+      },
     ],
   },
   proof: {
@@ -120,23 +192,38 @@ export const landing = {
     cta: "See the CRM in Action",
   },
   plans: {
-    title: "A CRM Setup That Fits the Way You Sell.",
-    body: "Explore plan options for growing teams, scaling teams and larger organizations. We can explain the applicable terms and recommend an option after understanding your use case.",
+    title: "Find the right CRM plan for your team.",
+    body: "Start with your team size. The cards show examples of CRM workflows we can discuss with any team. Ask us what’s included in your setup.",
     items: [
       {
         name: "5 Users",
-        body: "For growing sales teams",
-        cta: "Get Plan Details",
+        body: "For small sales teams organizing enquiries and follow-ups.",
+        icon: "users",
+        workflows: [
+          "Capture and organize enquiries",
+          "Assign leads to team members",
+          "Keep callbacks and next actions visible",
+        ],
       },
       {
         name: "10 Users",
-        body: "For teams expanding their sales operations",
-        cta: "Get Plan Details",
+        body: "For expanding sales teams coordinating leads and opportunities.",
+        icon: "pipeline",
+        workflows: [
+          "Track opportunities by sales stage",
+          "Assign enquiries across the team",
+          "See which follow-ups need attention",
+        ],
       },
       {
         name: "Unlimited Users",
-        body: "For larger teams or wider deployments",
-        cta: "Discuss Your Requirements",
+        body: "For larger sales teams or wider CRM rollouts.",
+        icon: "building",
+        workflows: [
+          "Review team activity with available reports",
+          "See pipeline progress by stage",
+          "Organize enquiries and assign ownership",
+        ],
       },
     ],
   },

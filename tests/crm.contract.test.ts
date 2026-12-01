@@ -89,3 +89,37 @@ it("retries HTTP failures instead of accepting an unsynced lead", async () => {
     ),
   ).rejects.toThrow();
 });
+
+it("maps campaign attribution from a saved sample lead to the CRM request", async () => {
+  const attribution = {
+    utm_source: "sample",
+    utm_medium: "qa",
+    utm_campaign: "local_tour",
+  };
+  const store = new MemoryStore();
+  const lead = await store.save(
+    leadSchema.parse({
+      kind: "DEMO_BOOKING",
+      full_name: "Test Person",
+      company_name: "Sample Company",
+      work_email: "test@example.test",
+      mobile: "9876543210",
+      consent: true,
+      attribution,
+    }),
+    "campaign-lead",
+  );
+  let requestBody: unknown;
+  server.use(
+    http.post("https://crm.example.test/leads/upsert", async ({ request }) => {
+      requestBody = await request.json();
+      return HttpResponse.json({ id: "sample-crm-lead" });
+    }),
+  );
+  const gateway = new HttpCrmGateway("https://crm.example.test", "test-token");
+  expect((await gateway.upsertLead(lead, "campaign-lead")).id).toBe(
+    "sample-crm-lead",
+  );
+  expect(lead.attribution).toEqual(attribution);
+  expect(requestBody).toMatchObject({ external_id: lead.id, ...attribution });
+});

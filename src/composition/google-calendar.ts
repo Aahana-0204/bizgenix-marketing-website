@@ -19,7 +19,7 @@ export function googleSettings() {
   )
     throw new AppError(
       503,
-      "Our booking calendar is being connected. Your details are saved. Please try again shortly.",
+      "We can’t check demo times right now. Please try again later.",
     );
   return {
     clientId: env.GOOGLE_CLIENT_ID,

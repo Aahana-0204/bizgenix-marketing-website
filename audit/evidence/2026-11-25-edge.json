@@ -1,0 +1,269 @@
+{
+  "date": "2026-11-25 IST",
+  "engine": "edge",
+  "version": "158.0.4370.33",
+  "pages": [
+    {
+      "size": "390x844",
+      "status": 200,
+      "viewport": 390,
+      "documentWidth": 390,
+      "title": "Bizgenix AI CRM | Leads, Pipeline & Better Follow-Through",
+      "canonical": "https://getcrm.bizgenix.ai/",
+      "robots": "noindex, nofollow",
+      "h1": "Leads Are Coming In.\nAre They Moving Forward?",
+      "logo": [
+        {
+          "src": "/_next/image?url=%2Fbrand%2Fbizgenix-logo.jpg&w=640&q=75",
+          "loaded": true
+        },
+        {
+          "src": "/_next/image?url=%2Fbrand%2Fbizgenix-logo.jpg&w=640&q=75",
+          "loaded": true
+        }
+      ],
+      "links": [
+        {
+          "fragment": "#main",
+          "exists": true
+        },
+        {
+          "fragment": "#top",
+          "exists": true
+        },
+        {
+          "fragment": "#why-bizgenix",
+          "exists": true
+        },
+        {
+          "fragment": "#features",
+          "exists": true
+        },
+        {
+          "fragment": "#industries",
+          "exists": true
+        },
+        {
+          "fragment": "#how-it-works",
+          "exists": true
+        },
+        {
+          "fragment": "#plans",
+          "exists": true
+        },
+        {
+          "fragment": "#faqs",
+          "exists": true
+        },
+        {
+          "fragment": "#why-bizgenix",
+          "exists": true
+        },
+        {
+          "fragment": "#top",
+          "exists": true
+        },
+        {
+          "fragment": "#top",
+          "exists": true
+        }
+      ],
+      "ttfbMs": 64,
+      "fcpMs": 564,
+      "scriptBytes": 282594,
+      "previewNotice": true,
+      "footerContact": false,
+      "errors": []
+    },
+    {
+      "size": "1366x768",
+      "status": 200,
+      "viewport": 1366,
+      "documentWidth": 1366,
+      "title": "Bizgenix AI CRM | Leads, Pipeline & Better Follow-Through",
+      "canonical": "https://getcrm.bizgenix.ai/",
+      "robots": "noindex, nofollow",
+      "h1": "Leads Are Coming In.\nAre They Moving Forward?",
+      "logo": [
+        {
+          "src": "/_next/image?url=%2Fbrand%2Fbizgenix-logo.jpg&w=640&q=75",
+          "loaded": true
+        },
+        {
+          "src": "/_next/image?url=%2Fbrand%2Fbizgenix-logo.jpg&w=640&q=75",
+          "loaded": true
+        }
+      ],
+      "links": [
+        {
+          "fragment": "#main",
+          "exists": true
+        },
+        {
+          "fragment": "#top",
+          "exists": true
+        },
+        {
+          "fragment": "#why-bizgenix",
+          "exists": true
+        },
+        {
+          "fragment": "#features",
+          "exists": true
+        },
+        {
+          "fragment": "#industries",
+          "exists": true
+        },
+        {
+          "fragment": "#how-it-works",
+          "exists": true
+        },
+        {
+          "fragment": "#plans",
+          "exists": true
+        },
+        {
+          "fragment": "#faqs",
+          "exists": true
+        },
+        {
+          "fragment": "#why-bizgenix",
+          "exists": true
+        },
+        {
+          "fragment": "#top",
+          "exists": true
+        },
+        {
+          "fragment": "#top",
+          "exists": true
+        }
+      ],
+      "ttfbMs": 61,
+      "fcpMs": 320,
+      "scriptBytes": 282594,
+      "previewNotice": true,
+      "footerContact": false,
+      "errors": []
+    }
+  ],
+  "routes": {},
+  "flows": {
+    "390": {
+      "consent": {
+        "before": null,
+        "after": "rejected",
+        "utmCookie": false
+      },
+      "menu": {
+        "visible": true,
+        "focus": true
+      },
+      "demo": {
+        "status": 503,
+        "text": "BIZGENIX AI CRM / YOUR NEXT STEP\nChoose a time that works for you.\n\nSee live availability for Khushi and Pranesh. Pick a time first, then share a few details to confirm your walkthrough.\n\n01 Choose a time\n02 Your details\n03 You’re booked\n30-minute live walkthrough\nIndia Standard Time\nA host calendar needs to be reconnected. Please try again later.\nChoose an open time.\n\nSee live availability for Khushi and Pranesh. Each appointment is booked on the selected host’s calendar.\n\nNovember 2026\nSu\nMo\nTu\nWe\nTh\nFr\nSa\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n\nTimes shown in India Standard Time\n\nWednesday, 25 November\n\nNo times are available right now.\n\nCheck availability again\n\nYour meeting is added to the selected host’s Google Calendar and confirmed by email."
+      },
+      "emptyErrors": [
+        "Company name is required",
+        "Full name is required",
+        "Enter a valid email address",
+        "Enter a valid 10-digit Indian mobile number",
+        "Please choose an option",
+        "Please agree to the contact and privacy terms"
+      ],
+      "malformedErrors": [
+        "Enter a valid email address",
+        "Enter a valid 10-digit Indian mobile number",
+        "Please choose an option"
+      ],
+      "submittingDisabled": true,
+      "mockFailureStatus": 503,
+      "failureVisible": true,
+      "valuesRetained": true,
+      "pricing": [
+        {
+          "name": "Get Plan Details",
+          "title": "Find the right fit for your team."
+        },
+        {
+          "name": "Get Plan Details",
+          "title": "Find the right fit for your team."
+        },
+        {
+          "name": "Discuss Your Requirements",
+          "title": "Find the right fit for your team."
+        }
+      ],
+      "faq": {
+        "opened": "true",
+        "closed": "false"
+      },
+      "eventsBeforeHandoff": [],
+      "attemptedAnalytics": [],
+      "events": []
+    },
+    "1366": {
+      "consent": {
+        "before": null,
+        "after": "accepted",
+        "utmCookie": true
+      },
+      "demo": {
+        "status": 503,
+        "text": "BIZGENIX AI CRM / YOUR NEXT STEP\nChoose a time that works for you.\n\nSee live availability for Khushi and Pranesh. Pick a time first, then share a few details to confirm your walkthrough.\n\n01 Choose a time\n02 Your details\n03 You’re booked\n30-minute live walkthrough\nIndia Standard Time\nA host calendar needs to be reconnected. Please try again later.\nChoose an open time.\n\nSee live availability for Khushi and Pranesh. Each appointment is booked on the selected host’s calendar.\n\nNovember 2026\nSu\nMo\nTu\nWe\nTh\nFr\nSa\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n\nTimes shown in India Standard Time\n\nWednesday, 25 November\n\nNo times are available right now.\n\nCheck availability again\n\nYour meeting is added to the selected host’s Google Calendar and confirmed by email."
+      },
+      "emptyErrors": [
+        "Company name is required",
+        "Full name is required",
+        "Enter a valid email address",
+        "Enter a valid 10-digit Indian mobile number",
+        "Please choose an option",
+        "Please agree to the contact and privacy terms"
+      ],
+      "malformedErrors": [
+        "Enter a valid email address",
+        "Enter a valid 10-digit Indian mobile number",
+        "Please choose an option"
+      ],
+      "submittingDisabled": true,
+      "mockFailureStatus": 503,
+      "failureVisible": true,
+      "valuesRetained": true,
+      "pricing": [
+        {
+          "name": "Get Plan Details",
+          "title": "Find the right fit for your team."
+        },
+        {
+          "name": "Get Plan Details",
+          "title": "Find the right fit for your team."
+        },
+        {
+          "name": "Discuss Your Requirements",
+          "title": "Find the right fit for your team."
+        }
+      ],
+      "faq": {
+        "opened": "true",
+        "closed": "false"
+      },
+      "history": {
+        "features": "#features",
+        "plans": "#plans",
+        "back": "#features",
+        "forward": "#plans",
+        "refresh": 200,
+        "retainedChoice": "accepted"
+      },
+      "eventsBeforeHandoff": [],
+      "getStarted": {
+        "origin": "https://crm.bizgenix.ai",
+        "path": "/register",
+        "utmPreserved": true
+      },
+      "attemptedAnalytics": [],
+      "events": []
+    }
+  }
+}

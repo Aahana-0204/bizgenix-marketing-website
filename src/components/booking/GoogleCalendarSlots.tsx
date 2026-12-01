@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PublicSite } from "@/config/site";
 import type { LeadResult } from "./DetailsForm";
 import type { ConfirmedBooking } from "./BookingModal";
@@ -77,10 +77,12 @@ export default function GoogleCalendarSlots({
   config,
   onConfirmed,
   onStepChange,
+  onPlanEnquiry,
 }: {
   config: PublicSite;
   onConfirmed: (booking: ConfirmedBooking) => void;
   onStepChange: (step: number) => void;
+  onPlanEnquiry: () => void;
 }) {
   const [date, setDate] = useState(() =>
     nextCandidateDate(config.bookingRules),
@@ -92,7 +94,9 @@ export default function GoogleCalendarSlots({
   const [step, setStep] = useState(1);
   const [detailsSubmitted, setDetailsSubmitted] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [availabilityFailed, setAvailabilityFailed] = useState(false);
   const [booking, setBooking] = useState(false);
+  const confirming = useRef(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [pending, setPending] = useState(false);
@@ -114,6 +118,7 @@ export default function GoogleCalendarSlots({
     setSlots([]);
     setSelected(null);
     setError("");
+    setAvailabilityFailed(false);
   }
 
   useEffect(() => {
@@ -123,27 +128,14 @@ export default function GoogleCalendarSlots({
       signal: controller.signal,
     })
       .then(async (response) => {
-        const data: unknown = await response.json();
-        if (!response.ok) {
-          const message =
-            typeof data === "object" &&
-            data !== null &&
-            "error" in data &&
-            typeof data.error === "string"
-              ? data.error
-              : "We couldn’t load available times.";
-          throw new Error(message);
-        }
-        return parseSlots(data);
+        if (!response.ok) throw new Error("Calendar availability failed");
+        return parseSlots(await response.json());
       })
       .then((available) => {
         if (!controller.signal.aborted) setSlots(available);
       })
-      .catch((cause) => {
-        if (!controller.signal.aborted)
-          setError(
-            cause instanceof Error ? cause.message : "Please try again.",
-          );
+      .catch(() => {
+        if (!controller.signal.aborted) setAvailabilityFailed(true);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -152,7 +144,8 @@ export default function GoogleCalendarSlots({
   }, [date, retry]);
 
   async function confirm(result: LeadResult) {
-    if (!selected || booking) return;
+    if (!selected || confirming.current) return;
+    confirming.current = true;
     setBooking(true);
     setError("");
     try {
@@ -223,7 +216,7 @@ export default function GoogleCalendarSlots({
       };
       track(
         "demo_booking_confirmed",
-        { lead_id: result.leadId, event_id: confirmed.uid },
+        { event_id: confirmed.uid },
         `booking:${confirmed.uid}`,
       );
       onConfirmed(confirmed);
@@ -235,6 +228,7 @@ export default function GoogleCalendarSlots({
       );
       setPending(true);
     } finally {
+      confirming.current = false;
       setBooking(false);
     }
   }
@@ -334,7 +328,6 @@ export default function GoogleCalendarSlots({
       ) : (
         <>
           <div className="calendar-intro">
-            <h3>Choose an open time.</h3>
             <p>
               See live availability for Khushi and Pranesh. Each appointment is
               booked on the selected host’s calendar.
@@ -425,9 +418,9 @@ export default function GoogleCalendarSlots({
                 <p className="calendar-empty" role="status">
                   Checking live availability…
                 </p>
-              ) : error && slots.length === 0 ? (
+              ) : availabilityFailed ? (
                 <div className="calendar-empty">
-                  <p>No times are available right now.</p>
+                  <p role="status">We can’t check demo times right now.</p>
                   <button
                     className="text-button"
                     onClick={() => {
@@ -438,6 +431,12 @@ export default function GoogleCalendarSlots({
                     Check availability again
                     <Icon name="right" size={15} />
                   </button>
+                  {!lead && (
+                    <button className="text-button" onClick={onPlanEnquiry}>
+                      Ask about CRM plans
+                      <Icon name="right" size={15} />
+                    </button>
+                  )}
                 </div>
               ) : slots.length ? (
                 <div className="calendar-slots" role="group">

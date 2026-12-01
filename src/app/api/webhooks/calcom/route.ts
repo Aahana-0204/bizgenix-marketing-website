@@ -6,6 +6,7 @@ import { verifySignature } from "@/lib/security";
 import { webhookSchema } from "@/shared/schemas";
 import { AppError } from "@/application/CreateOrUpdateLead";
 import { reportFailure } from "@/infrastructure/logger";
+import { verifyCalReference } from "@/lib/cal-booking-reference";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   return handle(async () => {
@@ -28,7 +29,36 @@ export async function POST(request: Request) {
     }
     const event = webhookSchema.parse(raw);
     const services = container();
-    await services.bookings.apply(event);
+    if (env.SCHEDULING_PROVIDER === "calcom") {
+      const payload = event.payload;
+      const organizerEmail = payload.organizer?.email?.toLowerCase();
+      const presenter = env.CALCOM_PRESENTERS.find(
+        (host) =>
+          host.eventTypeId === payload.eventTypeId &&
+          (!host.email || host.email === organizerEmail) &&
+          (!host.organizerUsername ||
+            host.organizerUsername ===
+              payload.organizer?.username?.toLowerCase()),
+      );
+      if (!presenter || !organizerEmail) return json({ received: true });
+      const value = payload.metadata?.bookingReference;
+      const reference =
+        typeof value === "string"
+          ? verifyCalReference(
+              value,
+              services.secret,
+              Date.parse(event.createdAt),
+            )
+          : null;
+      if (reference && reference.eventTypeId !== presenter.eventTypeId)
+        return json({ received: true });
+      await services.bookings.apply(event, {
+        presenter: organizerEmail,
+        reference: reference || undefined,
+      });
+    } else {
+      await services.bookings.apply(event);
+    }
     after(async () => {
       try {
         await services.outbox.execute();

@@ -11,7 +11,12 @@ export const site = {
   termsUrl: env.NEXT_PUBLIC_TERMS_URL,
   contactEmail: env.NEXT_PUBLIC_CONTACT_EMAIL,
   contactPhone: env.NEXT_PUBLIC_CONTACT_PHONE,
-  calLink: env.NEXT_PUBLIC_CALCOM_LINK,
+  calPresenters: env.CALCOM_PRESENTERS.map(({ id, name, role, calLink }) => ({
+    id,
+    name,
+    role,
+    calLink,
+  })),
   schedulingProvider: env.SCHEDULING_PROVIDER,
   bookingDuration: env.BOOKING_DURATION_MINUTES,
   bookingHorizon: env.BOOKING_HORIZON_DAYS,
@@ -26,13 +31,13 @@ export const site = {
   },
   gtmId: env.NEXT_PUBLIC_GTM_ID,
   logo:
-    existsSync(join(process.cwd(), "public/brand/bizgenix-logo.svg")) ||
     existsSync(join(process.cwd(), "public/brand/bizgenix-logo.png")) ||
+    existsSync(join(process.cwd(), "public/brand/bizgenix-logo.svg")) ||
     existsSync(join(process.cwd(), "public/brand/bizgenix-logo.jpg")),
-  logoFormat: existsSync(join(process.cwd(), "public/brand/bizgenix-logo.svg"))
-    ? ("svg" as const)
-    : existsSync(join(process.cwd(), "public/brand/bizgenix-logo.png"))
-      ? ("png" as const)
+  logoFormat: existsSync(join(process.cwd(), "public/brand/bizgenix-logo.png"))
+    ? ("png" as const)
+    : existsSync(join(process.cwd(), "public/brand/bizgenix-logo.svg"))
+      ? ("svg" as const)
       : existsSync(join(process.cwd(), "public/brand/bizgenix-logo.jpg"))
         ? ("jpg" as const)
         : null,

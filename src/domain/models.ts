@@ -13,6 +13,7 @@ export type Lead = {
   painPoint?: string | null;
   planInterest?: string | null;
   status: string;
+  assignedOwner?: string | null;
   consentAt: Date;
   consentSource: string;
   marketingConsent: boolean;
@@ -32,6 +33,11 @@ export type Booking = {
   presenter?: string | null;
   meetingUrl?: string | null;
   eventAt: Date;
+  conversion?: boolean;
+};
+export type CalBookingProof = {
+  presenter: string;
+  reference?: { leadId: string; referenceHash: string };
 };
 export type Job = {
   id: string;
@@ -48,8 +54,12 @@ export interface LeadRepository {
 }
 /** Signed provider events must be deduplicated atomically with booking writes. */
 export interface BookingRepository {
-  apply(event: CalEvent): Promise<void>;
-  latest(leadId: string, since?: Date): Promise<Booking | null>;
+  apply(event: CalEvent, proof?: CalBookingProof): Promise<void>;
+  latest(
+    leadId: string,
+    since?: Date,
+    cal?: { uid: string; referenceHash: string },
+  ): Promise<Booking | null>;
 }
 /** Jobs have exclusive expiring leases so concurrent workers can recover safely. */
 export interface OutboxRepository {

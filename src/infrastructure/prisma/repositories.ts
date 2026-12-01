@@ -8,6 +8,7 @@ import type {
   OutboxRepository,
   Job,
   Booking,
+  CalBookingProof,
 } from "@/domain/models";
 import type { ValidLead, CalEvent } from "@/shared/schemas";
 import { hash, safeMeetingUrl } from "@/lib/security";
@@ -43,6 +44,11 @@ async function enqueue(
     create: { type, payload, idempotencyKey: key },
     update: {},
   });
+}
+function bookingMetadata(payload: Prisma.JsonValue | undefined) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload))
+    return {};
+  return payload;
 }
 export class PrismaLeadRepository implements LeadRepository {
   constructor(private db: PrismaClient) {}
@@ -97,9 +103,16 @@ export class PrismaLeadRepository implements LeadRepository {
 }
 export class PrismaBookingRepository implements BookingRepository {
   constructor(private db: PrismaClient) {}
-  async apply(event: CalEvent) {
+  async apply(event: CalEvent, proof?: CalBookingProof) {
     const p = event.payload,
       eventAt = new Date(event.createdAt);
+    const originalUid =
+      p.rescheduledFromUid ||
+      (event.triggerEvent === "BOOKING_RESCHEDULED"
+        ? p.rescheduleUid
+        : undefined);
+    const previousUid =
+      originalUid && originalUid !== p.uid ? originalUid : undefined;
     try {
       await this.db.$transaction(
         async (tx) => {
@@ -110,54 +123,126 @@ export class PrismaBookingRepository implements BookingRepository {
               type: event.triggerEvent,
             },
           });
-          // Serialize lifecycle events for one UID, including concurrent first deliveries.
-          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${p.uid}))`;
+          // Lock both UIDs in the same order when rescheduling replaces a booking.
+          for (const uid of previousUid
+            ? [p.uid, previousUid].sort()
+            : [p.uid]) {
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${uid}))`;
+          }
           const existing = await tx.booking.findUnique({
             where: { calBookingUid: p.uid },
           });
           if (existing && existing.eventAt >= eventAt) return;
+          if (existing && existing.provider !== "calcom") return;
+          const previous = previousUid
+            ? await tx.booking.findUnique({
+                where: { calBookingUid: previousUid, provider: "calcom" },
+              })
+            : null;
+          const linked = existing || previous;
+          const prior = bookingMetadata(linked?.rawPayload);
           const attendee = p.attendees[0].email.toLowerCase();
+          if (
+            proof &&
+            linked?.presenter &&
+            linked.presenter.toLowerCase() !== proof.presenter
+          )
+            return;
+          if (
+            proof?.reference &&
+            linked?.leadId &&
+            linked.leadId !== proof.reference.leadId
+          )
+            return;
           const metaId =
-            typeof p.metadata?.leadId === "string"
+            linked?.leadId ||
+            proof?.reference?.leadId ||
+            (!proof && typeof p.metadata?.leadId === "string"
               ? p.metadata.leadId
-              : undefined;
+              : undefined);
           const candidate = metaId
             ? await tx.lead.findUnique({ where: { id: metaId } })
             : null;
           const lead =
             candidate?.email === attendee
               ? candidate
-              : await tx.lead.findFirst({
-                  where: { email: attendee },
-                  orderBy: { updatedAt: "desc" },
-                });
-          const status = bookingStatus(event);
+              : proof
+                ? null
+                : await tx.lead.findFirst({
+                    where: { email: attendee },
+                    orderBy: { updatedAt: "desc" },
+                  });
+          if (proof && !lead) return;
+          if (
+            !existing &&
+            !previousUid &&
+            (await tx.booking.findFirst({
+              where: {
+                provider: "calcom",
+                rawPayload: { path: ["supersedes"], equals: p.uid },
+              },
+            }))
+          )
+            return;
+          let status = bookingStatus(event);
+          if (
+            proof &&
+            status === "CONFIRMED" &&
+            event.triggerEvent === "BOOKING_CREATED" &&
+            !["ACCEPTED", "CONFIRMED"].includes(p.status?.toUpperCase() || "")
+          )
+            status = "PENDING";
+          if (status === "PENDING" && linked && linked.status !== "PENDING")
+            return;
+          if (existing?.status === "CANCELLED" && status !== "CANCELLED")
+            return;
+          if (
+            status === "CONFIRMED" &&
+            (previousUid || existing?.status === "RESCHEDULED")
+          )
+            status = "RESCHEDULED";
+          const presenter =
+            proof?.presenter || p.organizer?.email || linked?.presenter;
+          const referenceHash =
+            typeof prior.referenceHash === "string"
+              ? prior.referenceHash
+              : proof?.reference?.referenceHash;
+          const conversion =
+            status === "CONFIRMED" &&
+            Boolean(
+              prior.conversion === true ||
+              (lead?.marketingConsent && existing?.status !== "CONFIRMED"),
+            );
           const data = {
             leadId: lead?.id || existing?.leadId,
             status,
             startAt: new Date(p.startTime),
             endAt: new Date(p.endTime),
             timezone: p.attendees[0].timeZone || "Asia/Kolkata",
-            presenter: p.organizer?.email,
+            presenter,
             meetingUrl:
               safeMeetingUrl(p.videoCallData?.url) ||
-              safeMeetingUrl(p.location),
+              (typeof p.metadata?.videoCallUrl === "string"
+                ? safeMeetingUrl(p.metadata.videoCallUrl)
+                : undefined) ||
+              safeMeetingUrl(p.location ?? undefined),
             eventAt,
-            rawPayload: JSON.parse(
-              JSON.stringify(event),
-            ) as Prisma.InputJsonValue,
+            rawPayload: {
+              ...(referenceHash ? { referenceHash } : {}),
+              ...(previousUid
+                ? { supersedes: previousUid }
+                : typeof prior.supersedes === "string"
+                  ? { supersedes: prior.supersedes }
+                  : {}),
+              conversion,
+            },
           };
           await tx.booking.upsert({
             where: { calBookingUid: p.uid },
             create: { ...data, status, calBookingUid: p.uid },
             update: { ...data, status },
           });
-          const previousUid = p.rescheduledFromUid || p.rescheduleUid;
-          if (
-            event.triggerEvent === "BOOKING_RESCHEDULED" &&
-            previousUid &&
-            previousUid !== p.uid
-          )
+          if (previous && previousUid && previous.eventAt < eventAt)
             await tx.booking.updateMany({
               where: { calBookingUid: previousUid, eventAt: { lt: eventAt } },
               data: { status: "CANCELLED", eventAt },
@@ -167,9 +252,39 @@ export class PrismaBookingRepository implements BookingRepository {
           if (confirmed)
             await tx.lead.update({
               where: { id: lead.id },
-              data: { status: "BOOKED" },
+              data: {
+                status: "BOOKED",
+                ...(presenter ? { assignedOwner: presenter } : {}),
+              },
             });
+          if (status === "CANCELLED") {
+            const active = await tx.booking.findFirst({
+              where: {
+                leadId: lead.id,
+                status: { in: ["CONFIRMED", "RESCHEDULED"] },
+              },
+              orderBy: { eventAt: "desc" },
+            });
+            await tx.lead.updateMany({
+              where: { id: lead.id, status: "BOOKED" },
+              data: active
+                ? { assignedOwner: active.presenter }
+                : { status: "NEW", assignedOwner: null },
+            });
+          }
           const key = `${p.uid}:${event.triggerEvent}:${event.createdAt}`;
+          if (
+            previous &&
+            previousUid &&
+            previous.eventAt < eventAt &&
+            previous.leadId === lead.id
+          )
+            await enqueue(
+              tx,
+              "CRM_UPDATE_BOOKING",
+              { leadId: lead.id, bookingUid: previousUid },
+              `crm:${key}:previous`,
+            );
           await enqueue(
             tx,
             "CRM_UPDATE_BOOKING",
@@ -183,7 +298,7 @@ export class PrismaBookingRepository implements BookingRepository {
             `notify:${key}`,
           );
           // One initial conversion per UID, not per reschedule or webhook retry.
-          if (confirmed && lead.marketingConsent)
+          if (conversion && lead.marketingConsent)
             await enqueue(
               tx,
               "META_CAPI",
@@ -197,11 +312,34 @@ export class PrismaBookingRepository implements BookingRepository {
       if ((error as { code?: string }).code !== "P2002") throw error;
     }
   }
-  async latest(leadId: string, since?: Date): Promise<Booking | null> {
-    return this.db.booking.findFirst({
-      where: { leadId, ...(since ? { eventAt: { gte: since } } : {}) },
+  async latest(
+    leadId: string,
+    since?: Date,
+    cal?: { uid: string; referenceHash: string },
+  ): Promise<Booking | null> {
+    const row = await this.db.booking.findFirst({
+      where: {
+        leadId,
+        ...(since ? { eventAt: { gte: since } } : {}),
+        ...(cal
+          ? {
+              calBookingUid: cal.uid,
+              provider: "calcom",
+              rawPayload: {
+                path: ["referenceHash"],
+                equals: cal.referenceHash,
+              },
+            }
+          : {}),
+      },
       orderBy: { eventAt: "desc" },
     });
+    return row
+      ? {
+          ...row,
+          conversion: bookingMetadata(row.rawPayload).conversion === true,
+        }
+      : null;
   }
 }
 export class PrismaOutboxRepository implements OutboxRepository {

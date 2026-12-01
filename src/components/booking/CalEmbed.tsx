@@ -1,124 +1,98 @@
-"use client";
-import { useCallback, useEffect, useRef, useState, useMemo } from "react";
+﻿"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
 import Cal, { getCalApi, type EmbedEvent } from "@calcom/embed-react";
-import type { PublicSite } from "@/config/site";
+import {
+  ArrowLeft,
+  CalendarDays,
+  CircleAlert,
+  LoaderCircle,
+  ShieldCheck,
+} from "lucide-react";
+import type { PublicCalPresenter } from "@/config/cal-presenters";
 import type { ValidLead } from "@/shared/schemas";
 import type { LeadResult } from "./DetailsForm";
 import type { ConfirmedBooking } from "./BookingModal";
 import { track } from "@/lib/tracking";
-import { Icon } from "../ui/Icon";
+
 export default function CalEmbed({
-  config,
+  presenter,
   lead,
   onConfirmed,
+  onSubmitted,
+  onRetry,
+  onBack,
+  onPlanEnquiry,
 }: {
-  config: PublicSite;
+  presenter: PublicCalPresenter;
   lead: { result: LeadResult; data: ValidLead };
   onConfirmed: (booking: ConfirmedBooking) => void;
+  onSubmitted: () => void;
+  onRetry: () => void;
+  onBack: () => void;
+  onPlanEnquiry: () => void;
 }) {
-  const [ready, setReady] = useState(false),
-    [failed, setFailed] = useState(false),
-    [confirming, setConfirming] = useState(false),
-    [message, setMessage] = useState("");
-  const mounted = useRef(true),
-    polling = useRef(false),
-    abort = useRef<AbortController | null>(null);
+  const namespace = "crm-" + useId().replace(/[^a-z0-9-]/gi, "");
+  const { leadId, statusToken } = lead.result;
+  const [reference, setReference] = useState("");
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [uid, setUid] = useState("");
+  const [cancelled, setCancelled] = useState(false);
+  const [check, setCheck] = useState(0);
+  const [message, setMessage] = useState("");
+  const [checking, setChecking] = useState(false);
   const callback = useRef(onConfirmed);
+
   useEffect(() => {
     callback.current = onConfirmed;
   }, [onConfirmed]);
-  const namespace = `crm-${lead.result.leadId.replace(/[^a-z0-9]/gi, "")}`;
-  const embedConfig = useMemo(
-    () => ({
-      name: lead.data.full_name,
-      email: lead.data.work_email,
-      phone: lead.data.mobile,
-      notes: `${lead.data.company_name} | ${lead.data.key_challenge || "CRM demo"} | Lead reference: ${lead.result.leadId}`,
-      "metadata[leadId]": lead.result.leadId,
-      timezone: "Asia/Kolkata",
-      layout: "month_view" as const,
-      theme: "light" as const,
-    }),
-    [lead],
-  );
-  const poll = useCallback(
-    async (expectedUid?: string) => {
-      if (polling.current) return;
-      polling.current = true;
-      setConfirming(true);
-      setMessage("We’re confirming your booking…");
-      const started = Date.now();
-      abort.current = new AbortController();
-      try {
-        while (mounted.current && Date.now() - started < 30000) {
-          const response = await fetch(
-            `/api/bookings/status?leadId=${encodeURIComponent(lead.result.leadId)}`,
-            {
-              headers: { Authorization: `Bearer ${lead.result.statusToken}` },
-              cache: "no-store",
-              signal: abort.current.signal,
-            },
-          );
-          if (!response.ok) throw new Error("status");
-          const data = await response.json();
-          if (
-            (data.status === "CONFIRMED" || data.status === "RESCHEDULED") &&
-            data.uid &&
-            (!expectedUid || expectedUid === data.uid)
-          ) {
-            track(
-              "demo_booking_confirmed",
-              { lead_id: lead.result.leadId, event_id: data.uid },
-              `booking:${data.uid}`,
-            );
-            callback.current(data);
-            return;
-          }
-          if (data.status === "CANCELLED") {
-            setMessage(
-              "That booking was cancelled. Please choose another available time.",
-            );
-            return;
-          }
-          await new Promise((resolve) => setTimeout(resolve, 2000));
-        }
-        if (mounted.current)
-          setMessage(
-            "Check your email for confirmation. If it hasn’t arrived, use Check confirmation again or choose another available time.",
-          );
-      } catch {
-        if (mounted.current)
-          setMessage(
-            "We couldn’t check the booking yet. Check your email or try Check confirmation again.",
-          );
-      } finally {
-        polling.current = false;
-        if (mounted.current) setConfirming(false);
-      }
-    },
-    [lead.result],
-  );
+
   useEffect(() => {
-    mounted.current = true;
-    if (!config.calLink) return;
-    let off: (() => void) | undefined;
+    const controller = new AbortController();
     const timeout = setTimeout(() => {
-      if (mounted.current) setFailed(true);
+      controller.abort();
+      setFailed(true);
     }, 18000);
-    getCalApi({ namespace })
-      .then((cal) => {
-        if (!mounted.current) return;
+    let off: (() => void) | undefined;
+    void (async () => {
+      try {
+        const response = await fetch("/api/bookings/calcom/session", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${statusToken}`,
+          },
+          body: JSON.stringify({ leadId, presenterId: presenter.id }),
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (!response.ok || typeof data.reference !== "string")
+          throw new Error();
+        const cal = await getCalApi({ namespace });
+        if (controller.signal.aborted) return;
         const success = (event: EmbedEvent<"bookingSuccessfulV2">) => {
-          void poll(event.detail.data.uid);
+          const id = event.detail.data.uid;
+          if (typeof id === "string" && id) {
+            setUid((current) => current || id);
+            onSubmitted();
+          }
         };
         const load = () => {
-          setReady(true);
-          setFailed(false);
           clearTimeout(timeout);
+          setReady(true);
         };
         const fail = () => {
-          setFailed(true);
           clearTimeout(timeout);
+          setFailed(true);
+        };
+        cal("on", { action: "bookingSuccessfulV2", callback: success });
+        cal("on", { action: "linkReady", callback: load });
+        cal("on", { action: "linkFailed", callback: fail });
+        off = () => {
+          cal("off", { action: "bookingSuccessfulV2", callback: success });
+          cal("off", { action: "linkReady", callback: load });
+          cal("off", { action: "linkFailed", callback: fail });
         };
         cal("ui", {
           theme: "light",
@@ -128,93 +102,156 @@ export default function CalEmbed({
             dark: { "cal-brand": "#5aa86b" },
           },
         });
-        cal("on", { action: "bookingSuccessfulV2", callback: success });
-        cal("on", { action: "linkReady", callback: load });
-        cal("on", { action: "linkFailed", callback: fail });
-        off = () => {
-          cal("off", { action: "bookingSuccessfulV2", callback: success });
-          cal("off", { action: "linkReady", callback: load });
-          cal("off", { action: "linkFailed", callback: fail });
-        };
-      })
-      .catch(() => setFailed(true));
+        setReference(data.reference);
+      } catch {
+        clearTimeout(timeout);
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    })();
     return () => {
-      mounted.current = false;
+      controller.abort();
       clearTimeout(timeout);
-      abort.current?.abort();
       off?.();
     };
-  }, [namespace, poll, config.calLink]);
-  if (!config.calLink)
-    return (
-      <div className="calendar-confirm">
-        <strong>Your details are saved.</strong>
-        <p>
-          The calendar isn’t configured in this preview. No meeting has been
-          booked. Add NEXT_PUBLIC_CALCOM_LINK and the signed webhook to enable
-          scheduling.
-        </p>
-      </div>
-    );
+  }, [leadId, statusToken, namespace, presenter.id, onSubmitted]);
+
+  useEffect(() => {
+    if (!uid || !reference) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expires = Date.now() + 30000;
+    const poll = async () => {
+      try {
+        const query = new URLSearchParams({ leadId, uid });
+        const response = await fetch(`/api/bookings/status?${query}`, {
+          headers: {
+            Authorization: `Bearer ${statusToken}`,
+            "X-Cal-Booking-Reference": reference,
+          },
+          cache: "no-store",
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(8000),
+          ]),
+        });
+        if (controller.signal.aborted) return;
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (
+          data.uid === uid &&
+          ["CONFIRMED", "RESCHEDULED"].includes(data.status)
+        ) {
+          if (data.status === "CONFIRMED" && data.conversion === true)
+            track(
+              "demo_booking_confirmed",
+              { event_id: uid },
+              `booking:${uid}`,
+            );
+          callback.current(data);
+          return;
+        }
+        if (data.uid === uid && data.status === "CANCELLED") {
+          setChecking(false);
+          setCancelled(true);
+          setMessage("Cal.com reports that this booking was cancelled.");
+          return;
+        }
+      } catch {
+        if (controller.signal.aborted) return;
+      }
+      if (Date.now() < expires) {
+        timer = setTimeout(() => void poll(), 2000);
+      } else {
+        setChecking(false);
+        setMessage(
+          "We haven’t received confirmation yet. Check again before booking another time.",
+        );
+      }
+    };
+    timer = setTimeout(() => {
+      setChecking(true);
+      setMessage("Waiting for confirmation from Cal.com…");
+      void poll();
+    }, 0);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [check, leadId, reference, statusToken, uid]);
+
   return (
     <div className="calendar-shell">
       <div className="calendar-label">
-        <span>
-          <Icon name="clock" size={14} />
-          20-minute live walkthrough
-        </span>
-        <span>Asia/Kolkata · India Standard Time</span>
+        <strong>
+          <CalendarDays size={16} aria-hidden="true" /> Times with{" "}
+          {presenter.name}
+        </strong>
+        {(!uid || cancelled) && (
+          <button type="button" className="text-button" onClick={onBack}>
+            <ArrowLeft size={15} aria-hidden="true" /> Back to presenters
+          </button>
+        )}
       </div>
-      {!ready && !failed && (
-        <div
-          className="calendar-skeleton"
-          role="status"
-          aria-label="Loading available appointment times"
-        >
-          <span />
-          <div className="skeleton-grid">
-            {Array.from({ length: 28 }, (_, i) => (
-              <i key={i} />
-            ))}
-          </div>
-        </div>
-      )}
-      <Cal
-        className="calendar-embed"
-        namespace={namespace}
-        calLink={config.calLink}
-        config={embedConfig}
-      />
-      {message && (
-        <p className="calendar-confirm" role="status">
-          {message}
+      {!uid && !failed && (
+        <p className="form-helper">
+          Choose a slot to review the date, time, and your prefilled details
+          before booking.
         </p>
       )}
-      <div className="calendar-fallback">
-        {failed
-          ? "Calendar blocked or slow to load? "
-          : "Prefer to open the calendar separately? "}
-        <a
-          href={`https://cal.com/${config.calLink}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Open the booking page
-          <Icon name="arrow" size={11} />
-        </a>
-        <br />
-        If a time is no longer available, select another slot in the calendar.
-        <br />
-        <button
-          className="text-button"
-          onClick={() => void poll()}
-          disabled={confirming}
-        >
-          {confirming
-            ? "Checking confirmation…"
-            : "I completed my booking ? Check confirmation"}
-        </button>
-      </div>
+      {uid ? (
+        <div className="booking-state calendar-confirm">
+          <ShieldCheck size={23} aria-hidden="true" />
+          <p role="status">
+            {message || "Waiting for confirmation from Cal.com…"}
+          </p>
+          {message && !checking && !cancelled && (
+            <button
+              className="text-button"
+              onClick={() => setCheck((value) => value + 1)}
+            >
+              Check confirmation again
+            </button>
+          )}
+        </div>
+      ) : failed ? (
+        <div className="booking-state calendar-fallback">
+          <CircleAlert size={23} aria-hidden="true" />
+          <p role="status">We couldn’t load this presenter’s calendar.</p>
+          <button className="button" onClick={onRetry}>
+            Retry calendar
+          </button>
+          <button className="text-button" onClick={onPlanEnquiry}>
+            Ask about CRM plans
+          </button>
+        </div>
+      ) : (
+        <>
+          {!ready && (
+            <p
+              className="booking-state calendar-confirm booking-state--loading"
+              role="status"
+            >
+              <LoaderCircle size={23} aria-hidden="true" />
+              Loading available times…
+            </p>
+          )}
+          {reference && (
+            <Cal
+              className="calendar-embed"
+              namespace={namespace}
+              calLink={presenter.calLink}
+              config={{
+                name: lead.data.full_name,
+                email: lead.data.work_email,
+                "metadata[bookingReference]": reference,
+                layout: "month_view",
+                theme: "light",
+              }}
+            />
+          )}
+        </>
+      )}
     </div>
   );
 }

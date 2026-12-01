@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { calPresentersSchema } from "./cal-presenters";
 
 const optionalText = z.preprocess(
   (value) => (value === "" ? undefined : value),
@@ -21,7 +22,15 @@ export const envSchema = z
     NEXT_PUBLIC_GET_STARTED_URL: optionalUrl,
     NEXT_PUBLIC_PRIVACY_URL: optionalUrl,
     NEXT_PUBLIC_TERMS_URL: optionalUrl,
-    NEXT_PUBLIC_CALCOM_LINK: optionalText,
+    CALCOM_PRESENTERS: z.preprocess((value) => {
+      if (!value) return [];
+      if (typeof value !== "string") return value;
+      try {
+        return JSON.parse(value);
+      } catch {
+        return value;
+      }
+    }, calPresentersSchema),
     SCHEDULING_PROVIDER: z.enum(["google", "calcom"]).default("google"),
     GOOGLE_CLIENT_ID: optionalText,
     GOOGLE_CLIENT_SECRET: optionalText,
@@ -110,7 +119,6 @@ export const envSchema = z
       .regex(/^v[0-9]+\.[0-9]+$/)
       .default("v23.0"),
     META_CAPI_TOKEN: optionalText,
-    NEXT_PUBLIC_CALCOM_NAMESPACE: z.string().default("demo"),
     META_PIXEL_ID: optionalText,
     META_CAPI_ACCESS_TOKEN: optionalText,
     META_TEST_EVENT_CODE: optionalText,
@@ -168,8 +176,14 @@ export const envSchema = z
             "GOOGLE_CALENDAR_TOKEN_KEY",
             "GOOGLE_CALENDAR_SETUP_SECRET",
           ] as const)
-        : (["NEXT_PUBLIC_CALCOM_LINK", "CALCOM_WEBHOOK_SECRET"] as const)
+        : (["CALCOM_WEBHOOK_SECRET"] as const)
       ).forEach(require);
+      if (env.SCHEDULING_PROVIDER === "calcom" && !env.CALCOM_PRESENTERS.length)
+        ctx.addIssue({
+          code: "custom",
+          path: ["CALCOM_PRESENTERS"],
+          message: "Configure at least one Cal.com presenter",
+        });
       if (env.CRM_CONTRACT_VERIFIED !== "true")
         ctx.addIssue({
           code: "custom",

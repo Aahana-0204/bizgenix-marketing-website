@@ -18,12 +18,14 @@ export default function DetailsForm({
   plan,
   config,
   submitLabel,
+  pendingLabel,
   onSuccess,
 }: {
   kind: "demo" | "plan";
   plan?: string;
   config: PublicSite;
   submitLabel?: string;
+  pendingLabel?: string;
   onSuccess: (result: LeadResult, data: ValidLead) => void;
 }) {
   const [failure, setFailure] = useState("");
@@ -203,18 +205,20 @@ export default function DetailsForm({
           aria-describedby={error("consent") ? "consent-error" : undefined}
         />
         <label htmlFor="contact-consent">
-          I agree to be contacted about my enquiry and have read the{" "}
+          I agree to be contacted about my enquiry
           {config.privacyUrl ? (
-            <a
-              href={config.privacyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Privacy Policy
-            </a>
-          ) : (
-            <>Privacy Policy{!config.production && " (TODO: approved URL)"}</>
-          )}
+            <>
+              {" "}
+              and have read the{" "}
+              <a
+                href={config.privacyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Privacy Policy
+              </a>
+            </>
+          ) : null}
           .
         </label>
       </div>
@@ -233,9 +237,10 @@ export default function DetailsForm({
         type="submit"
       >
         {isSubmitting
-          ? kind === "demo"
-            ? "Confirming your booking…"
-            : "Saving your enquiry…"
+          ? pendingLabel ||
+            (kind === "demo"
+              ? "Confirming your booking…"
+              : "Saving your enquiry…")
           : submitLabel ||
             (kind === "demo" ? copy.submitDemo : copy.submitPlan)}
         <Icon name="arrow" size={17} />

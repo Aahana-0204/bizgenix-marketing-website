@@ -8,14 +8,14 @@ Create Version 2 Data Layer Variables named `DLV - lead_id`, `DLV - kind`, `DLV 
 
 ## Triggers and tags
 
-| Event                  | GTM trigger                                                   | Tags and settings                                                                                                                                                                        |
-| ---------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| page_view              | Google tag initialization after GTM loads on accepted consent | Google tag with approved GA4 ID; send initial page_view once; do not add another page-view tag or history trigger on this single page                                                    |
-| get_started_click      | Custom Event equals get_started_click                         | GA4 Event with same event name; micro-conversion only                                                                                                                                    |
-| generate_lead          | Custom Event equals generate_lead                             | GA4 Event with lead_id/kind/event_id; approved lead conversion tags if desired; accepted API response only                                                                               |
-| demo_booking_confirmed | Custom Event equals demo_booking_confirmed                    | GA4 Event with event_id/lead_id; Google Ads conversion tag with approved ID/label and transaction ID = DLV event_id; Meta custom event with exactly this name and eventID = DLV event_id |
-| purchase               | No trigger / disabled tag                                     | No implementation until backend-verified payment exists                                                                                                                                  |
-| consent_granted        | Optional Custom Event                                         | Diagnostics or initialize consent-aware tags; do not trigger a second page_view                                                                                                          |
+| Event                  | GTM trigger                                                   | Tags and settings                                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| page_view              | Google tag initialization after GTM loads on accepted consent | Google tag with approved GA4 ID; send initial page_view once; do not add another page-view tag or history trigger on this single page                                            |
+| get_started_click      | Custom Event equals get_started_click                         | GA4 Event with same event name; micro-conversion only                                                                                                                            |
+| generate_lead          | Custom Event equals generate_lead                             | GA4 Event with lead_id/kind/event_id; approved lead conversion tags if desired; accepted API response only                                                                       |
+| demo_booking_confirmed | Custom Event equals demo_booking_confirmed                    | GA4 Event with event_id; Google Ads conversion tag with approved ID/label and transaction ID = DLV event_id; Meta custom event with exactly this name and eventID = DLV event_id |
+| purchase               | No trigger / disabled tag                                     | No implementation until backend-verified payment exists                                                                                                                          |
+| consent_granted        | Optional Custom Event                                         | Diagnostics or initialize consent-aware tags; do not trigger a second page_view                                                                                                  |
 
 Configure each tag’s built-in/additional consent checks. Ads tags require ad_storage, ad_user_data and ad_personalization; analytics requires analytics_storage. Configure Conversion Linker with consent. Reject defaults to denied and GTM is not loaded until acceptance. Revoking consent updates all four settings to denied; tags already loaded must obey the update. Disable any duplicate Cal.com GTM app for this conversion.
 
@@ -40,7 +40,7 @@ Do not place PII in UTM values. Avoid using site-wide cookie rejection as a subs
 - Submit invalid details: no conversion.
 - Accept a valid enquiry: exactly one generate_lead with stable event_id and lead_id, no raw name/email/phone.
 - Repeat the same accepted lead in the same session: generate_lead remains once-only.
-- Complete a real calendar booking. Before signed confirmation, no booking conversion. After confirmation, exactly one demo_booking_confirmed with the Cal UID.
+- Complete an approved staging booking. Before provider confirmation, expect no booking conversion. After confirmation, expect exactly one demo_booking_confirmed with the persisted booking UID (prefixed with `google:` for direct Google booking).
 - Replay webhook / recheck confirmation: no duplicate browser event.
 
 ### GA4 DebugView
