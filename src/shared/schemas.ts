@@ -21,7 +21,11 @@ const required = (label: string) =>
 export const leadSchema = z
   .object({
     kind: z.enum(["DEMO_BOOKING", "PLAN_ENQUIRY"]),
-    full_name: required("Full name"),
+    full_name: z
+      .string()
+      .trim()
+      .min(2, "Full name is required")
+      .max(80, "Use at most 80 characters"),
     company_name: required("Company name"),
     work_email: z
       .email("Enter a valid email address")
@@ -41,6 +45,12 @@ export const leadSchema = z
     analytics_consent: z.boolean().default(false),
   })
   .superRefine((data, ctx) => {
+    if (data.kind === "DEMO_BOOKING" && (data.key_challenge?.length || 0) > 500)
+      ctx.addIssue({
+        code: "custom",
+        path: ["key_challenge"],
+        message: "Use at most 500 characters",
+      });
     if (data.kind === "PLAN_ENQUIRY") {
       for (const key of ["team_size", "plan_interest"] as const)
         if (!data[key])

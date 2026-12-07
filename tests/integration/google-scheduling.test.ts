@@ -86,7 +86,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
               fullName: "Test Guest",
               companyName: "Test",
               email: `guest-${tag}-${i}@example.test`,
-              phoneE164: "+919876543210",
+              phoneE164: `+9198765432${String(i).padStart(2, "0")}`,
               consentAt: new Date(),
               consentSource: "test",
             },
@@ -104,6 +104,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         );
         expect(recovered.status).toBe("CONFIRMED");
         expect(inserts).toBe(1);
+        const secondStart = new Date(
+          Date.parse(start) + 120 * 60000,
+        ).toISOString();
+        await expect(
+          scheduler.book(leadIds[0], "second-attempt", secondStart, hosts[1]),
+        ).rejects.toThrow("already have an upcoming demo");
         // Confirmed reservations remain blocked on the selected host.
         await db.calendarReservation.updateMany({
           where: { leadId: leadIds[0] },
@@ -130,9 +136,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         );
         expect(otherHostBooking.status).toBe("CONFIRMED");
         expect(inserts).toBe(2);
-        const secondStart = new Date(
-          Date.parse(start) + 120 * 60000,
-        ).toISOString();
         const results = await Promise.allSettled([
           scheduler.book(leadIds[2], "attempt", secondStart, hosts[0]),
           scheduler.book(leadIds[3], "attempt", secondStart, hosts[0]),

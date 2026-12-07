@@ -206,8 +206,6 @@ test("tour booking preserves campaign data and tracks only the confirmed convers
     .locator('[slot="tour-booking"]')
     .getByRole("button", { name: "Book a Demo for Your Team" })
     .click();
-  await page.getByRole("button", { name: /10:30 am with Khushi/i }).click();
-  await page.getByRole("button", { name: /Continue with Khushi/ }).click();
   await fillContactDetails(page);
   const fixtureEmail = `tour-${info.project.name}@example.test`;
   await page.getByLabel("Work email").fill(fixtureEmail);
@@ -216,7 +214,9 @@ test("tour booking preserves campaign data and tracks only the confirmed convers
       response.url().endsWith("/api/leads") &&
       response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: /Book with Khushi/ }).click();
+  await page
+    .getByRole("button", { name: "Save details and choose a time" })
+    .click();
   const lead = await leadResponse;
   expect(lead.ok()).toBe(true);
   expect(await lead.json()).toMatchObject({
@@ -231,6 +231,13 @@ test("tour booking preserves campaign data and tracks only the confirmed convers
     },
     analytics_consent: true,
   });
+  await page.getByRole("button", { name: "Edit your details" }).click();
+  await expect(page.getByLabel("Work email")).toHaveValue(fixtureEmail);
+  await page
+    .getByRole("button", { name: "Save details and choose a time" })
+    .click();
+  await page.getByRole("button", { name: /10:30 am with Khushi/i }).click();
+  await page.getByRole("button", { name: "Confirm this time" }).click();
   await expect(
     page.getByText("Sample calendar provider is unavailable."),
   ).toBeVisible();
@@ -279,7 +286,7 @@ test("approved content, responsive layout and screenshot", async ({
     fullPage: true,
   });
 });
-test("demo booking shows host availability first and asks only for contact details", async ({
+test("demo booking saves details first, then offers live host availability", async ({
   page,
 }) => {
   await mockAvailability(page);
@@ -299,23 +306,27 @@ test("demo booking shows host availability first and asks only for contact detai
   await rejectCookies(page);
   await page.getByRole("button", { name: "Book Free Demo" }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /10:30 am with Khushi/i }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: /10:30 am with Khushi/i }).click();
-  await page.getByRole("button", { name: /Continue with Khushi/ }).click();
-  await expect(page.getByRole("combobox")).toHaveCount(0);
-  await page.getByRole("button", { name: /Book with Khushi/ }).click();
+  await expect(page.getByRole("combobox")).toHaveCount(2);
+  await page
+    .getByRole("button", { name: "Save details and choose a time" })
+    .click();
   await expect(page.getByText("Full name is required")).toBeVisible();
   await fillContactDetails(page);
   const leadRequest = page.waitForResponse(
     (r) => r.url().endsWith("/api/leads") && r.request().method() === "POST",
   );
+  await page
+    .getByRole("button", { name: "Save details and choose a time" })
+    .click();
+  expect((await leadRequest).status()).toBe(200);
+  await expect(
+    page.getByRole("button", { name: /10:30 am with Khushi/i }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /10:30 am with Khushi/i }).click();
   const bookingRequest = page.waitForResponse(
     (r) => r.url().endsWith("/api/bookings") && r.request().method() === "POST",
   );
-  await page.getByRole("button", { name: /Book with Khushi/ }).click();
-  expect((await leadRequest).status()).toBe(200);
+  await page.getByRole("button", { name: "Confirm this time" }).click();
   expect((await bookingRequest).status()).toBe(200);
   await expect(
     page.getByRole("heading", { name: "You’re booked." }),
@@ -564,10 +575,10 @@ test("consent and once-only tracking contain no PII", async ({ page }) => {
       .getByRole("button", { name: "Book Free Demo", exact: true })
       .first()
       .click();
-    await page.getByRole("button", { name: /10:30 am with Khushi/i }).click();
-    await page.getByRole("button", { name: /Continue with Khushi/ }).click();
     if (!visit) {
-      await page.getByRole("button", { name: /Book with Khushi/ }).click();
+      await page
+        .getByRole("button", { name: "Save details and choose a time" })
+        .click();
       await expect(page.getByLabel("Work email")).toHaveAttribute(
         "aria-invalid",
         "true",
@@ -575,7 +586,14 @@ test("consent and once-only tracking contain no PII", async ({ page }) => {
       expect(await conversions()).toEqual([]);
     }
     await fillContactDetails(page);
-    await page.getByRole("button", { name: /Book with Khushi/ }).click();
+    await page
+      .getByRole("button", { name: "Save details and choose a time" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: /10:30 am with Khushi/i }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: /10:30 am with Khushi/i }).click();
+    await page.getByRole("button", { name: "Confirm this time" }).click();
     await expect(
       page.getByRole("heading", { name: "You’re booked." }),
     ).toBeVisible();

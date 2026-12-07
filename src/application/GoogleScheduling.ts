@@ -185,6 +185,27 @@ export class GoogleScheduling {
         where: { requestKey },
       });
       if (existing && existing.status !== "FAILED") return existing;
+      const anotherHold = await tx.calendarReservation.findFirst({
+        where: {
+          ...this.activeHolds(),
+          leadId,
+          requestKey: { not: requestKey },
+        },
+      });
+      const upcomingBooking = await tx.booking.findFirst({
+        where: {
+          lead: {
+            OR: [{ email: lead.email }, { phoneE164: lead.phoneE164 }],
+          },
+          status: { in: ["CONFIRMED", "RESCHEDULED"] },
+          startAt: { gt: new Date() },
+        },
+      });
+      if (anotherHold || upcomingBooking)
+        throw new AppError(
+          409,
+          "You already have an upcoming demo. Please contact Bizgenix to change that booking.",
+        );
       const conflict = await tx.calendarReservation.findFirst({
         where: {
           ...this.activeHolds(),

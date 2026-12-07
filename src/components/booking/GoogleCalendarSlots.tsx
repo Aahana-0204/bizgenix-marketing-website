@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PublicSite } from "@/config/site";
 import type { LeadResult } from "./DetailsForm";
 import type { ConfirmedBooking } from "./BookingModal";
+import type { ValidLead } from "@/shared/schemas";
 import { indiaDate, nextCandidateDate } from "@/domain/scheduling";
 import { Icon } from "../ui/Icon";
 import { track } from "@/lib/tracking";
@@ -91,8 +92,8 @@ export default function GoogleCalendarSlots({
   const [slots, setSlots] = useState<Slot[]>([]);
   const [selected, setSelected] = useState<Slot | null>(null);
   const [lead, setLead] = useState<LeadResult | null>(null);
+  const [leadData, setLeadData] = useState<ValidLead | null>(null);
   const [step, setStep] = useState(1);
-  const [detailsSubmitted, setDetailsSubmitted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [availabilityFailed, setAvailabilityFailed] = useState(false);
   const [booking, setBooking] = useState(false);
@@ -122,6 +123,7 @@ export default function GoogleCalendarSlots({
   }
 
   useEffect(() => {
+    if (!lead || step !== 2) return;
     const controller = new AbortController();
     fetch(`/api/availability?date=${date}`, {
       cache: "no-store",
@@ -141,7 +143,7 @@ export default function GoogleCalendarSlots({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [date, retry]);
+  }, [date, lead, retry, step]);
 
   async function confirm(result: LeadResult) {
     if (!selected || confirming.current) return;
@@ -180,7 +182,7 @@ export default function GoogleCalendarSlots({
             ),
           );
           setSelected(null);
-          onStepChange(1);
+          onStepChange(2);
         } else {
           setPending(true);
         }
@@ -233,100 +235,86 @@ export default function GoogleCalendarSlots({
     }
   }
 
-  function continueToDetails() {
-    if (!selected) return;
-    if (lead) {
-      void confirm(lead);
-      return;
-    }
-    setError("");
-    setPending(false);
-    setStep(2);
-    onStepChange(2);
-  }
-
   return (
     <div className="google-calendar">
-      <div className="calendar-label">
-        <span>
-          <Icon name="clock" size={15} />
-          {config.bookingDuration}-minute live walkthrough
-        </span>
-        <span>India Standard Time</span>
-      </div>
-      {selected && onStepChange && (
-        <div className="calendar-selection-summary">
-          <span>
-            <strong>{hostName(selected.presenter)}</strong>
-            <span>
-              {new Intl.DateTimeFormat("en-IN", {
-                dateStyle: "medium",
-                timeZone: "Asia/Kolkata",
-              }).format(new Date(selected.startAt))}
-              {" · "}
-              {timeLabel(selected.startAt)} IST
-            </span>
-          </span>
-          {onStepChange && (
-            <button
-              className="text-button"
-              disabled={pending || booking}
-              onClick={() => {
-                setSelected(null);
-                setError("");
-                setPending(false);
-                setStep(1);
-                onStepChange(1);
-              }}
-            >
-              Change
-            </button>
-          )}
-        </div>
-      )}
-      {error && (
-        <div className="form-alert" role="alert">
-          {error}
-        </div>
-      )}
-      {step === 2 && selected ? (
+      {step === 1 ? (
         <div className="calendar-details">
-          {detailsSubmitted && lead ? (
-            <div className="calendar-retry">
-              <p role="status">
-                {pending || booking
-                  ? `Your details are saved. We’re confirming your selected time with ${hostName(selected!.presenter)}.`
-                  : `Your details are saved. Review this time and book it with ${hostName(selected!.presenter)}.`}
-              </p>
-              <button
-                className="button"
-                disabled={booking}
-                onClick={() => void confirm(lead)}
-              >
-                {booking
-                  ? "Checking your booking…"
-                  : pending
-                    ? "Check and retry booking"
-                    : "Book this time"}
-                <Icon name="arrow" size={17} />
-              </button>
-            </div>
-          ) : (
-            <DetailsForm
-              kind="demo"
-              config={config}
-              submitLabel={`Book with ${hostName(selected!.presenter)} · ${timeLabel(selected!.startAt)}`}
-              onSuccess={(result) => {
-                setLead(result);
-                setDetailsSubmitted(true);
-                setPending(false);
-                void confirm(result);
-              }}
-            />
-          )}
+          <p className="calendar-intro">
+            {config.preview
+              ? "Share a few details first, then choose an available demo time. Preview details stay in this session."
+              : "Share a few details first. We’ll save your enquiry so our team can follow up if you leave before choosing a time."}
+          </p>
+          <DetailsForm
+            kind="demo"
+            config={config}
+            initialData={leadData || undefined}
+            submitLabel="Save details and choose a time"
+            pendingLabel="Saving your details…"
+            onSuccess={(result, data) => {
+              setLead(result);
+              setLeadData(data);
+              setError("");
+              setPending(false);
+              setStep(2);
+              onStepChange(2);
+            }}
+          />
         </div>
       ) : (
         <>
+          <button
+            type="button"
+            className="text-button demo-back"
+            disabled={pending || booking}
+            onClick={() => {
+              setStep(1);
+              onStepChange(1);
+            }}
+          >
+            Edit your details
+          </button>
+          <div className="calendar-label">
+            <span>
+              <Icon name="clock" size={15} />
+              {config.bookingDuration}-minute live walkthrough
+            </span>
+            <span>India Standard Time</span>
+          </div>
+          {selected && onStepChange && (
+            <div className="calendar-selection-summary">
+              <span>
+                <strong>{hostName(selected.presenter)}</strong>
+                <span>
+                  {new Intl.DateTimeFormat("en-IN", {
+                    dateStyle: "medium",
+                    timeZone: "Asia/Kolkata",
+                  }).format(new Date(selected.startAt))}
+                  {" · "}
+                  {timeLabel(selected.startAt)} IST
+                </span>
+              </span>
+              {onStepChange && (
+                <button
+                  className="text-button"
+                  disabled={pending || booking}
+                  onClick={() => {
+                    setSelected(null);
+                    setError("");
+                    setPending(false);
+                    setStep(2);
+                    onStepChange(2);
+                  }}
+                >
+                  Change
+                </button>
+              )}
+            </div>
+          )}
+          {error && (
+            <div className="form-alert" role="alert">
+              {error}
+            </div>
+          )}
           <div className="calendar-intro">
             <p>
               See live availability for Khushi and Pranesh. Each appointment is
@@ -385,8 +373,8 @@ export default function GoogleCalendarSlots({
                         if (value !== date) {
                           resetAvailability();
                           setSelected(null);
-                          setStep(1);
-                          onStepChange(1);
+                          setStep(2);
+                          onStepChange(2);
                           setDate(value);
                         }
                       }}
@@ -431,12 +419,10 @@ export default function GoogleCalendarSlots({
                     Check availability again
                     <Icon name="right" size={15} />
                   </button>
-                  {!lead && (
-                    <button className="text-button" onClick={onPlanEnquiry}>
-                      Ask about CRM plans
-                      <Icon name="right" size={15} />
-                    </button>
-                  )}
+                  <button className="text-button" onClick={onPlanEnquiry}>
+                    Ask about CRM plans
+                    <Icon name="right" size={15} />
+                  </button>
                 </div>
               ) : slots.length ? (
                 <div className="calendar-slots" role="group">
@@ -475,14 +461,14 @@ export default function GoogleCalendarSlots({
               </span>
               <button
                 className="button"
-                onClick={continueToDetails}
-                disabled={booking || pending}
+                onClick={() => lead && void confirm(lead)}
+                disabled={booking || !lead}
               >
                 {booking
                   ? "Confirming your booking…"
-                  : lead
-                    ? "Book this time"
-                    : `Continue with ${hostName(selected.presenter)}`}
+                  : pending
+                    ? "Check and retry booking"
+                    : "Confirm this time"}
                 <Icon name="arrow" size={18} />
               </button>
             </div>

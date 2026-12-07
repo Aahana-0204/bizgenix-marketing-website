@@ -21,7 +21,7 @@ const GoogleCalendarSlots = dynamic(() => import("./GoogleCalendarSlots"), {
   ssr: false,
   loading: () => (
     <div className="loading-modal" role="status">
-      Loading available times…
+      Opening the booking form…
     </div>
   ),
 });
@@ -70,11 +70,11 @@ export default function BookingModal({
     ? acceptedTimezone(booking.timezone)
     : "Asia/Kolkata";
   const stepLabels = googleBooking
-    ? ["Date & time", "Details", "Confirmation"]
+    ? ["Your details", "Date & time", "Confirmation"]
     : ["Presenter", "Details", "Date & time", "Confirmation"];
   const calendarUnavailable = !googleBooking && !config.calPresenters.length;
   const headings = googleBooking
-    ? ["Choose an open time.", "Review and book", "Booking confirmation"]
+    ? ["Your details", "Choose a date and time", "Booking confirmation"]
     : [
         "Choose your presenter",
         "Your contact details",

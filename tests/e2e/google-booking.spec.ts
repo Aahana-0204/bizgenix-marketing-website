@@ -6,7 +6,7 @@ async function openCalendar(page: Page) {
   await page.getByRole("button", { name: "Reject", exact: true }).click();
   await page.getByRole("button", { name: "Book Free Demo" }).first().click();
   await expect(
-    page.getByRole("heading", { name: "Choose an open time." }),
+    page.getByRole("heading", { name: "Your details" }),
   ).toBeVisible();
 }
 
@@ -55,10 +55,10 @@ async function selectFirstSlot(page: Page) {
     .getByRole("button")
     .first()
     .click();
-  await page.getByRole("button", { name: /Continue with Khushi/ }).click();
+  await page.getByRole("button", { name: "Confirm this time" }).click();
 }
 
-test("guests choose a host slot before entering details and retry a taken slot", async ({
+test("guests submit details first, choose a host slot, and retry a taken slot", async ({
   page,
 }) => {
   await mockAvailability(page);
@@ -86,6 +86,10 @@ test("guests choose a host slot before entering details and retry a taken slot",
   });
 
   await openCalendar(page);
+  await fillDetails(page);
+  await page
+    .getByRole("button", { name: "Save details and choose a time" })
+    .click();
   await expect(
     page.getByRole("button", { name: /10:30 am with Khushi/i }),
   ).toBeVisible();
@@ -98,8 +102,6 @@ test("guests choose a host slot before entering details and retry a taken slot",
   expect(audit.violations).toEqual([]);
 
   await selectFirstSlot(page);
-  await fillDetails(page);
-  await page.getByRole("button", { name: /Book with Khushi/ }).click();
   await expect(page.getByRole("alert")).toContainText("just taken");
   await expect(
     page.getByRole("region", { name: "Choose a date" }),
@@ -110,7 +112,7 @@ test("guests choose a host slot before entering details and retry a taken slot",
     .getByRole("button")
     .first()
     .click();
-  await page.getByRole("button", { name: "Book this time" }).click();
+  await page.getByRole("button", { name: "Confirm this time" }).click();
   await expect(
     page.getByRole("heading", { name: "You’re booked." }),
   ).toBeVisible();
@@ -157,9 +159,15 @@ test("an ambiguous calendar response locks and retries the same host and time", 
   });
 
   await openCalendar(page);
-  await selectFirstSlot(page);
   await fillDetails(page);
-  const submit = page.getByRole("button", { name: /Book with Khushi/ });
+  await page
+    .getByRole("button", { name: "Save details and choose a time" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: /10:30 am with Khushi/i }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /10:30 am with Khushi/i }).click();
+  const submit = page.getByRole("button", { name: "Confirm this time" });
   await submit.scrollIntoViewIfNeeded();
   const position = (await submit.boundingBox())!;
   await page.mouse.dblclick(
@@ -175,7 +183,9 @@ test("an ambiguous calendar response locks and retries the same host and time", 
   await expect(page.getByRole("alert")).toContainText(
     "Please retry the same time",
   );
-  await expect(page.getByRole("button", { name: "Change" })).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Edit your details" }),
+  ).toBeDisabled();
   await page.getByRole("button", { name: "Check and retry booking" }).click();
   await expect(
     page.getByRole("heading", { name: "You’re booked." }),
@@ -213,6 +223,10 @@ test("unavailable calendars offer retry and the existing plan enquiry", async ({
     });
   });
   await openCalendar(page);
+  await fillDetails(page);
+  await page
+    .getByRole("button", { name: "Save details and choose a time" })
+    .click();
   await expect(
     page.getByText("We can’t check demo times right now."),
   ).toBeVisible();

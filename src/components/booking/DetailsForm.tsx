@@ -19,6 +19,7 @@ export default function DetailsForm({
   config,
   submitLabel,
   pendingLabel,
+  initialData,
   onSuccess,
 }: {
   kind: "demo" | "plan";
@@ -26,6 +27,7 @@ export default function DetailsForm({
   config: PublicSite;
   submitLabel?: string;
   pendingLabel?: string;
+  initialData?: ValidLead;
   onSuccess: (result: LeadResult, data: ValidLead) => void;
 }) {
   const [failure, setFailure] = useState("");
@@ -37,14 +39,17 @@ export default function DetailsForm({
   } = useForm<LeadInput, unknown, ValidLead>({
     resolver: zodResolver(leadSchema),
     defaultValues: {
+      ...initialData,
       kind: kind === "demo" ? "DEMO_BOOKING" : "PLAN_ENQUIRY",
-      interested_in: "AI CRM",
+      interested_in: initialData?.interested_in || "AI CRM",
       plan_interest: (copy.plans.includes(plan as (typeof copy.plans)[number])
         ? plan
-        : "Not sure yet") as LeadInput["plan_interest"],
-      consent: false,
+        : initialData?.plan_interest ||
+          "Not sure yet") as LeadInput["plan_interest"],
+      consent: initialData?.consent || false,
       website: "",
       mobile: "",
+      ...(initialData?.mobile ? { mobile: initialData.mobile } : {}),
     },
   });
   async function submit(data: ValidLead) {
@@ -160,6 +165,30 @@ export default function DetailsForm({
         {text("full_name")}
         {text("work_email")}
         {text("mobile")}
+        {kind === "demo" && (
+          <>
+            {select("industry", copy.industries)}
+            {select("team_size", copy.teamSizes)}
+            <div className="field wide">
+              <label htmlFor="key_challenge">{copy.key_challenge}</label>
+              <textarea
+                id="key_challenge"
+                {...register("key_challenge")}
+                placeholder={copy.placeholder}
+                maxLength={500}
+                aria-invalid={Boolean(error("key_challenge"))}
+                aria-describedby={
+                  error("key_challenge") ? "key_challenge-error" : undefined
+                }
+              />
+              {error("key_challenge") && (
+                <p className="field-error" id="key_challenge-error">
+                  {error("key_challenge")}
+                </p>
+              )}
+            </div>
+          </>
+        )}
         {kind === "plan" && (
           <>
             {select("plan_interest", copy.plans)}
