@@ -1,6 +1,10 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { env } from "./server";
+import {
+  googleCalendarHostEmails,
+  googleCalendarHostName,
+} from "./google-calendar-hosts";
 
 export const site = {
   url: env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
@@ -18,6 +22,9 @@ export const site = {
     calLink,
   })),
   schedulingProvider: env.SCHEDULING_PROVIDER,
+  googleHosts: googleCalendarHostEmails(env.GOOGLE_CALENDAR_HOST_EMAILS).map(
+    (email) => ({ email, name: googleCalendarHostName(email) }),
+  ),
   bookingDuration: env.BOOKING_DURATION_MINUTES,
   bookingHorizon: env.BOOKING_HORIZON_DAYS,
   bookingRules: {

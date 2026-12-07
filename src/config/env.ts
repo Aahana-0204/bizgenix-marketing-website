@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { calPresentersSchema } from "./cal-presenters";
+import { googleCalendarHostEmails } from "./google-calendar-hosts";
 
 const optionalText = z.preprocess(
   (value) => (value === "" ? undefined : value),
@@ -34,20 +35,20 @@ export const envSchema = z
     SCHEDULING_PROVIDER: z.enum(["google", "calcom"]).default("google"),
     GOOGLE_CLIENT_ID: optionalText,
     GOOGLE_CLIENT_SECRET: optionalText,
-    GOOGLE_CALENDAR_CREATE_MEET: z.enum(["true", "false"]).default("false"),
+    GOOGLE_CALENDAR_CREATE_MEET: z.enum(["true", "false"]).default("true"),
     GOOGLE_CALENDAR_HOST_EMAILS: z.preprocess(
       (v) => (v === "" ? undefined : v),
       z
         .string()
         .refine((v) => {
-          const emails = v.split(",").map((s) => s.trim().toLowerCase());
+          const emails = googleCalendarHostEmails(v);
           return (
             emails.length === 2 &&
             new Set(emails).size === 2 &&
             emails.every((email) => z.email().safeParse(email).success)
           );
         }, "Configure two different Google Calendar email addresses")
-        .optional(),
+        .default("khushi@bizgenix.ai,pranesh@bizgenix.ai"),
     ),
     GOOGLE_CALENDAR_TOKEN_KEY: z.preprocess(
       (v) => (v === "" ? undefined : v),

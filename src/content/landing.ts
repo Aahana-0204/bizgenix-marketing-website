@@ -264,7 +264,7 @@ export const formContent = {
   full_name: "Full name",
   work_email: "Work email",
   mobile: "Mobile (+91)",
-  interested_in: "I’m interested in",
+  interested_in: "Demo topic",
   industry: "Industry",
   team_size: "Team size",
   key_challenge: "Anything we should know?",

@@ -73,7 +73,7 @@ Do not use the Redis TCP password in place of the REST token. [Official connecti
 3. Open **API Keys** → **Create API Key**. Scope it to the sending domain; copy it once into RESEND_API_KEY.
 4. Set EMAIL_FROM to an address on that verified domain, with an approved display name if wanted.
 5. Set ROUTE_QUALIFIER_EMAIL to Ashta’s approved address, and comma-separated ROUTE_PRESENTER_EMAILS to Pranesh/Khushi’s approved addresses. Closing addresses can be listed in ROUTE_CLOSING_EMAILS, but this application does not send pre-demo messages to them.
-6. Submit a staging lead, run the outbox, and check Resend delivery diagnostics and the recipient inbox. Cal.com sends attendee booking confirmations; this app sends internal notifications.
+6. Submit a staging lead, run the outbox, and check Resend delivery diagnostics and the recipient inbox. The scheduling provider emails the attendee invitation. The app sends internal notifications.
 
 The app uses per-recipient idempotency keys. Inspect [Resend domain instructions](https://resend.com/docs/dashboard/domains/introduction) and [idempotency retention](https://resend.com/docs/dashboard/emails/idempotency-keys) when operating retries.
 
@@ -136,12 +136,12 @@ Sheets is deliberately rejected until its authenticated adapter and privacy cont
 The contact details and published URLs in `.env.example` are configured for local verification. Bizgenix must review the updated policy and terms before releasing the booking form with those links.
 
 - **Terms of Service, section 2 (Services).** Ask the Bizgenix legal-site owner to replace the architecture and interior services description. Proposed replacement for review: “Bizgenix AI Solutions Pvt. Ltd. provides AI products and related services, including Bizgenix CRM.” [Published Terms](https://bizgenix.ai/terms)
-- **Privacy Policy, sections 2, 5, 8, 9 and 10.** Ask the legal-site owner to describe the Cal.com scheduling data flow: the embed receives the visitor’s name, email and booking reference, and the signed webhook returns booking information for the matching CRM lead. Describe the calendar invite, guest and presenter confirmations, and the configured guest reminder. Confirm actual provider roles, retention periods and how a deletion request is handled across the CRM, Cal.com and the connected calendar before publishing. [Published Privacy Policy](https://bizgenix.ai/privacy-policy)
+- **Privacy Policy, sections 2, 5, 8, 9 and 10.** Ask the legal-site owner to describe the Google Calendar scheduling flow. The app creates an event with the chosen demo topic on the selected host’s calendar, adds the visitor as an attendee, and asks Google to email the invitation with the Meet link. Confirm provider roles, retention periods and how a deletion request is handled across the CRM and the connected calendar before publishing. [Published Privacy Policy](https://bizgenix.ai/privacy-policy)
 - **Live checks after approval and release.** In fresh desktop and mobile sessions, verify the footer shows no `Preview TODO`, the contact links target `mailto:info@bizgenix.ai` and `tel:+918780671906`, and both legal URLs return HTTP 200 with the reviewed copy. Open Book Free Demo, continue to the contact details, and verify the form and footer have the same Privacy Policy URL. No booking is needed for these link checks.
 
 ### Launch checklist
 
-- [ ] Verify the staged Get CRM build uses `SCHEDULING_PROVIDER=calcom` and only Shivam’s approved event. Complete the signed webhook acceptance checks before promoting the build. [Cal.com booking setup](docs/CALCOM_BOOKING_SETUP.md)
+- [ ] Verify the staged Get CRM build uses `SCHEDULING_PROVIDER=google`. Check both host calendars and verify the attendee email contains the chosen topic and Meet link. [Google Calendar setup](docs/GOOGLE_CALENDAR_SETUP.md)
 - [ ] After promotion, inspect the public page’s `X-Robots-Tag`, robots metadata, and `robots.txt`. Confirm indexing matches the launch decision and keep staging excluded from indexing. `APP_ENV=production` removes the preview indexing restrictions and enables production configuration checks.
 - [ ] Official brand SVG and verified screenshot/feature flags reviewed; no invented evidence or client prices.
 - [ ] Approved billing duration, entitlements, usage charges and Get Started/payment owner resolved.

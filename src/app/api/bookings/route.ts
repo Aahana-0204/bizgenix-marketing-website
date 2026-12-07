@@ -13,6 +13,7 @@ export async function POST(request: Request) {
         leadId: z.string().min(1).max(100),
         startAt: z.iso.datetime(),
         presenter: z.email(),
+        holdToken: z.uuid({ version: "v4" }).optional(),
       })
       .parse(await readJson(request));
     const { services, attempt } = await authorizeScheduling(
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
       attempt,
       input.startAt,
       input.presenter,
+      input.holdToken,
     );
     after(async () => {
       try {

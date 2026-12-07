@@ -1,6 +1,6 @@
 # Direct Google Calendar booking
 
-The landing page now defaults to **direct Google Calendar**, without Cal.com. Guests choose a live slot labelled with its host, `pranesh@bizgenix.ai` or `khushi@bizgenix.ai`, before entering their contact details. The four booking details are name, company, email, and mobile; the contact/privacy consent remains required.
+The landing page defaults to direct Google Calendar. Guests start on **Schedule**, choose Khushi (`khushi@bizgenix.ai`) or Pranesh (`pranesh@bizgenix.ai`), and pick an available time on that host’s calendar. They then enter their contact details, select a demo topic, and confirm their appointment.
 
 Configured rules: **30 minutes**, Monday–Friday, 10:30–18:00 **Asia/Kolkata**, 10-minute buffers, 2 hours' notice, 30-day booking horizon. Fifteen candidate appointments are generated automatically, starting at 10:30, 11:00, 11:30 and ending with 17:30–18:00; busy periods and notice requirements reduce the displayed list. No slot-management button or manual slot creation is required. The booking form initially selects the next day with candidate appointments. The hosts' **primary calendars** are checked for conflicts; other calendars are not checked by this implementation.
 
@@ -12,7 +12,7 @@ Configured rules: **30 minutes**, Monday–Friday, 10:30–18:00 **Asia/Kolkata*
    - Local: `http://localhost:3000/api/calendar/google/callback`
    - Production: `https://getcrm.bizgenix.ai/api/calendar/google/callback` (replace the hostname if deployment differs).
 4. In the ignored `.env.local`, enter `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DATABASE_URL` and `DIRECT_URL`. Keep `NEXT_PUBLIC_SITE_URL` equal to the actual app URL. Supply the same settings through the hosting provider's environment manager for deployment. Do not put tokens, client secrets or setup keys in public environment variables or Git.
-5. `GOOGLE_CALENDAR_HOST_EMAILS` must contain the two distinct approved email addresses. The local configuration already contains the requested addresses and 30-minute duration.
+5. Keep `SCHEDULING_PROVIDER=google`, `GOOGLE_CALENDAR_HOST_EMAILS=khushi@bizgenix.ai,pranesh@bizgenix.ai`, and `GOOGLE_CALENDAR_CREATE_MEET=true` in the deployment environment. Both host accounts need permission to create Google Meet conferences.
 6. The local token encryption key, calendar setup key and cron secret were generated into `.env.local`. For another environment, generate **three separate** random values:
 
    ```powershell
@@ -41,11 +41,11 @@ OAuth uses signed state tied to an HttpOnly browser cookie, a 10-minute expiry, 
 
 ## 3. Booking behavior
 
-- A visitor sees the calendar and host-labelled available times first. After selecting a time, they enter their name, company, email, and mobile number and confirm the appointment.
+- Selecting a time puts a five-minute hold on the slot and opens the details step. Other visitors cannot select the same host and time or overlap the host’s booking buffer while the hold is active.
+- Going back or closing the dialog releases the hold. Expired holds become available again automatically. If a time is taken or Google Calendar gains a conflict during checkout, the visitor can choose another time and keep their entered details.
 - The server validates working hours and notice, checks the selected host's Google free/busy schedule, and rechecks that host before inserting the event.
 - **Each host has independent slot capacity.** Booking a time with Pranesh blocks overlapping times on Pranesh's calendar, but does not block Khushi if her calendar is free. The visitor's event and calendar invitation are created only on the selected host's calendar. A PostgreSQL advisory lock serializes reservation checks across app instances, and a processing lease prevents simultaneous insert attempts for the same reservation.
-- One event is created on the selected host's calendar, with the visitor as the attendee. The other host is not invited. `sendUpdates=all` asks Google to send the invitation. Invite delivery and automatic appearance on an attendee's calendar remain subject to Google's settings and attendee acceptance.
-- Google Meet creation is disabled (`GOOGLE_CALENDAR_CREATE_MEET=false`). New website bookings create calendar events and attendee invitations without requesting a video meeting link. Existing events are not modified.
+- One event is created on the selected host’s calendar with the chosen topic in its title and description. Once Google returns a Meet link, the app adds the visitor as the attendee and asks Google to email the invitation with `sendUpdates=all`. Invite delivery and automatic appearance on the attendee’s calendar depend on Google’s settings and attendee acceptance.
 - Confirmation is shown only after Google returns a confirmed event and it is persisted. No credentials means no test/demo slots and no false confirmation.
 - Retries use the same stored Google event ID. After an ambiguous timeout, the selected time stays locked in the UI and retry first looks up that event. The scheduled `/api/cron/outbox` job also attempts recovery of abandoned pending requests before delivering CRM/notification jobs.
 - Host calendar edits can race with API checks: Google event insertion does not provide an atomic "create only if free" operation. Website reservations prevent competing website requests from booking overlapping time on the same host, while the final free/busy check reduces conflicts with outside calendar changes.
@@ -55,12 +55,12 @@ OAuth uses signed state tied to an HttpOnly browser cookie, a 10-minute expiry, 
 
 Ask guests to contact the organizer through their invitation to change/cancel an appointment. New availability reads Google free/busy and the application's pending/confirmed reservations for the selected host. Confirmed reservations remain blocked on that host rather than expiring after a propagation interval. Automatic synchronization of later Google cancellations/reschedules into CRM and existing booking records is **not implemented**; cancelling only in Google therefore does not automatically reopen the website slot. The stored reservation must be reconciled before reopening. Legacy Cal.com webhook handling is retained only for previously configured Cal.com flows.
 
-Pending requests are intentionally not blindly expired after a timeout: Google may already have accepted them. Keep the cron configured to recover those requests. Investigate persistent pending reservations with the host before marking them failed, so a real calendar event is not duplicated. Do not log Google authorization codes, access tokens or refresh tokens.
+Pending requests are intentionally not blindly expired after a timeout: Google may already have accepted them. Keep the cron configured to recover those requests and remove expired slot holds. Investigate persistent pending reservations with the host before marking them failed, so a real calendar event is not duplicated. Do not log Google authorization codes, access tokens or refresh tokens.
 
 ## 5. Verify with the actual hosts
 
 1. Put a busy event on one host's primary calendar: the time should remain available if the other host is free. Make both busy: it must disappear.
-2. Create a staging booking with a real attendee address. Check the assigned host's calendar, visitor invitation, 30-minute duration, and absence from the other host's calendar. This sends a real invitation; do it intentionally.
+2. Create a staging booking with a test attendee address you control. Check that the selected host receives the event and the visitor’s email contains the selected topic and a working Meet link.
 3. Test buffers, weekends, Indian local-date boundaries, concurrent requests for the same host and time (only one may succeed), the same time on each host independently, revocation/reconnection, and a timeout followed by retry.
 4. Confirm database, notifications, outbox/CRM mapping and cron recovery. Configure the existing production prerequisites in `.env.example` before deploying.
 

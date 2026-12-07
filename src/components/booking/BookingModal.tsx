@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { ArrowLeft, CalendarDays, Check, ChevronRight } from "lucide-react";
 import type { PublicSite } from "@/config/site";
 import type { PublicCalPresenter } from "@/config/cal-presenters";
+import { googleCalendarHostName } from "@/config/google-calendar-hosts";
 import { formContent as copy } from "@/content/landing";
 import type { ValidLead } from "@/shared/schemas";
 import DetailsForm, { type LeadResult } from "./DetailsForm";
@@ -70,11 +71,11 @@ export default function BookingModal({
     ? acceptedTimezone(booking.timezone)
     : "Asia/Kolkata";
   const stepLabels = googleBooking
-    ? ["Your details", "Date & time", "Confirmation"]
+    ? ["Schedule", "Your details", "Confirmation"]
     : ["Presenter", "Details", "Date & time", "Confirmation"];
   const calendarUnavailable = !googleBooking && !config.calPresenters.length;
   const headings = googleBooking
-    ? ["Your details", "Choose a date and time", "Booking confirmation"]
+    ? ["Choose a host, date and time", "Your details", "Booking confirmation"]
     : [
         "Choose your presenter",
         "Your contact details",
@@ -92,7 +93,7 @@ export default function BookingModal({
           <p>
             {googleBooking
               ? booking.presenter
-                ? `Your meeting with ${hostName(booking.presenter)} is confirmed. Google Calendar sends an invitation to your email.`
+                ? `Your meeting with ${googleCalendarHostName(booking.presenter)} is confirmed. Google Calendar sends an invitation to your email.`
                 : "Your appointment is confirmed. Google Calendar sends an invitation to your email."
               : `Your meeting with ${presenter?.name} is confirmed. Check your email for the Cal.com invitation and links to make changes.`}
           </p>
@@ -128,6 +129,7 @@ export default function BookingModal({
       ) : googleBooking ? (
         <GoogleCalendarSlots
           config={config}
+          step={step}
           onPlanEnquiry={onPlanEnquiry}
           onConfirmed={(confirmed) => {
             setStep(3);
@@ -309,11 +311,6 @@ export default function BookingModal({
       </div>
     </div>
   );
-}
-
-function hostName(email: string) {
-  const name = email.split("@")[0].replace(/[._-]+/g, " ");
-  return name.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function acceptedTimezone(timezone: string) {

@@ -67,6 +67,7 @@ model Lead {
  updatedAt DateTime @updatedAt
  bookings Booking[]
  @@index([email])
+ @@index([phoneE164])
  @@index([createdAt])
 }
 model Booking {
@@ -97,16 +98,19 @@ model GoogleCalendarConnection {
 model CalendarReservation {
  id String @id
  requestKey String @unique
- leadId String
+ leadId String?
  presenter String
  eventId String @unique
  startAt DateTime
  endAt DateTime
  status String @default("PENDING")
+ holdExpiresAt DateTime?
  processingUntil DateTime?
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
  @@index([presenter, startAt, endAt])
+ @@index([status, holdExpiresAt])
+ @@index([leadId, endAt])
 }
 model WebhookEvent {
  id String @id @default(cuid())

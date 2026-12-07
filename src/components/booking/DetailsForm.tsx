@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { leadSchema, type LeadInput, type ValidLead } from "@/shared/schemas";
@@ -20,6 +21,8 @@ export default function DetailsForm({
   submitLabel,
   pendingLabel,
   initialData,
+  onBack,
+  submitDisabled,
   onSuccess,
 }: {
   kind: "demo" | "plan";
@@ -27,13 +30,16 @@ export default function DetailsForm({
   config: PublicSite;
   submitLabel?: string;
   pendingLabel?: string;
-  initialData?: ValidLead;
-  onSuccess: (result: LeadResult, data: ValidLead) => void;
+  initialData?: LeadInput;
+  onBack?: (data: LeadInput) => void;
+  submitDisabled?: boolean;
+  onSuccess: (result: LeadResult, data: ValidLead) => void | Promise<void>;
 }) {
   const [failure, setFailure] = useState("");
   const {
     register,
     control,
+    getValues,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LeadInput, unknown, ValidLead>({
@@ -53,6 +59,7 @@ export default function DetailsForm({
     },
   });
   async function submit(data: ValidLead) {
+    if (submitDisabled) return;
     setFailure("");
     try {
       const response = await fetch("/api/leads", {
@@ -75,7 +82,7 @@ export default function DetailsForm({
         { lead_id: result.leadId, kind: data.kind, event_id: result.eventId },
         `lead:${result.eventId}`,
       );
-      onSuccess(result, data);
+      await onSuccess(result, data);
     } catch (error) {
       setFailure(
         error instanceof Error && error.name !== "TimeoutError"
@@ -154,6 +161,16 @@ export default function DetailsForm({
   }
   return (
     <form onSubmit={handleSubmit(submit)} noValidate>
+      {onBack && (
+        <button
+          type="button"
+          className="text-button demo-back"
+          disabled={isSubmitting}
+          onClick={() => onBack(getValues())}
+        >
+          <ArrowLeft size={16} aria-hidden="true" /> Back to schedule
+        </button>
+      )}
       {config.preview && (
         <p className="form-alert info">
           Preview mode: details are stored only in this server session. CRM
@@ -167,6 +184,8 @@ export default function DetailsForm({
         {text("mobile")}
         {kind === "demo" && (
           <>
+            {config.schedulingProvider === "google" &&
+              select("interested_in", copy.interests, true)}
             {select("industry", copy.industries)}
             {select("team_size", copy.teamSizes)}
             <div className="field wide">
@@ -262,7 +281,11 @@ export default function DetailsForm({
       <p className="form-helper">{copy.helper}</p>
       <button
         className="button form-submit"
-        disabled={isSubmitting || (config.production && !config.privacyUrl)}
+        disabled={
+          submitDisabled ||
+          isSubmitting ||
+          (config.production && !config.privacyUrl)
+        }
         type="submit"
       >
         {isSubmitting

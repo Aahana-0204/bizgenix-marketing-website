@@ -12,7 +12,10 @@ import {
   oauthState,
   verifyOAuthState,
 } from "@/infrastructure/google/security";
-import { GoogleCalendar } from "@/infrastructure/google/calendar";
+import {
+  GoogleCalendar,
+  googleMeetingUrl,
+} from "@/infrastructure/google/calendar";
 import { GoogleScheduling } from "@/application/GoogleScheduling";
 import type { PrismaClient } from "@prisma/client";
 
@@ -284,7 +287,7 @@ describe("Google Calendar API contracts", () => {
         leadId: "lead",
         fullName: "Guest",
         email: "guest@example.test",
-        company: "Example",
+        topic: "AI CRM",
         start: "2026-10-26T05:00:00Z",
         end: "2026-10-26T05:30:00Z",
       },
@@ -302,6 +305,69 @@ describe("Google Calendar API contracts", () => {
     });
     expect(body.attendees).toHaveLength(1);
     expect(body).not.toHaveProperty("conferenceData");
+  });
+  it("creates a Meet event for the chosen topic, then invites the guest", async () => {
+    const event = { id: "abc123", status: "confirmed" };
+    const http = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(event))
+      .mockResolvedValueOnce(
+        Response.json({
+          ...event,
+          conferenceData: {
+            entryPoints: [
+              {
+                entryPointType: "video",
+                uri: "https://meet.google.com/abc-defg-hij",
+              },
+            ],
+          },
+        }),
+      )
+      .mockResolvedValueOnce(Response.json(event));
+    const google = new GoogleCalendar({ ...config, createMeet: true }, http);
+    const guest = { email: "guest@example.test", displayName: "Guest" };
+    const calendar = "khushi@bizgenix.ai";
+    await google.create("access", calendar, {
+      eventId: event.id,
+      leadId: "lead",
+      email: guest.email,
+      fullName: guest.displayName,
+      topic: "WhatsApp Workflows",
+      start: "2026-10-26T05:00:00Z",
+      end: "2026-10-26T05:30:00Z",
+    });
+    const [createUrl, createInit] = http.mock.calls[0];
+    expect(createUrl).toContain(
+      "calendars/khushi%40bizgenix.ai/events?sendUpdates=none&conferenceDataVersion=1",
+    );
+    const body = JSON.parse(createInit?.body as string);
+    expect(body).toMatchObject({
+      summary: "Bizgenix demo: WhatsApp Workflows",
+      description: expect.stringContaining("Demo topic: WhatsApp Workflows"),
+      conferenceData: {
+        createRequest: {
+          requestId: event.id,
+          conferenceSolutionKey: { type: "hangoutsMeet" },
+        },
+      },
+      extendedProperties: { private: { inviteWithMeet: "true" } },
+    });
+    expect(body).not.toHaveProperty("attendees");
+
+    const ready = await google.event("access", calendar, event.id);
+    expect(googleMeetingUrl(ready!)).toBe(
+      "https://meet.google.com/abc-defg-hij",
+    );
+    await google.inviteGuest("access", calendar, ready!, guest);
+    const [inviteUrl, inviteInit] = http.mock.calls[2];
+    expect(inviteUrl).toContain(
+      "calendars/khushi%40bizgenix.ai/events/abc123?sendUpdates=all&conferenceDataVersion=1",
+    );
+    expect(inviteInit?.method).toBe("PATCH");
+    expect(JSON.parse(inviteInit?.body as string)).toEqual({
+      attendees: [guest],
+    });
   });
   it("distinguishes absent events from provider errors for safe retry recovery", async () => {
     const http = vi

@@ -6,7 +6,7 @@ async function openCalendar(page: Page) {
   await page.getByRole("button", { name: "Reject", exact: true }).click();
   await page.getByRole("button", { name: "Book Free Demo" }).first().click();
   await expect(
-    page.getByRole("heading", { name: "Your details" }),
+    page.getByRole("heading", { name: "Choose a host, date and time" }),
   ).toBeVisible();
 }
 
@@ -39,6 +39,14 @@ async function mockAvailability(page: Page) {
       },
     }),
   );
+  await page.route("**/api/bookings/hold", (route) =>
+    route.fulfill({
+      json: {
+        expiresInMs: 300_000,
+        released: true,
+      },
+    }),
+  );
 }
 
 async function fillDetails(page: Page) {
@@ -55,10 +63,12 @@ async function selectFirstSlot(page: Page) {
     .getByRole("button")
     .first()
     .click();
-  await page.getByRole("button", { name: "Confirm this time" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your details" }),
+  ).toBeVisible();
 }
 
-test("guests submit details first, choose a host slot, and retry a taken slot", async ({
+test("guests choose a host and time first, then confirm their selected demo topic", async ({
   page,
 }) => {
   await mockAvailability(page);
@@ -81,47 +91,127 @@ test("guests submit details first, choose a host slot, and retry a taken slot", 
           uid: "google:mock-confirmed",
           startAt: data.startAt,
           timezone: "Asia/Kolkata",
+          meetingUrl: "https://meet.google.com/abc-defg-hij",
         },
       });
   });
 
   await openCalendar(page);
-  await fillDetails(page);
-  await page
-    .getByRole("button", { name: "Save details and choose a time" })
-    .click();
+  await expect(page.getByLabel("Work email")).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: /Khushi/ })).toBeChecked();
   await expect(
     page.getByRole("button", { name: /10:30 am with Khushi/i }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /11:00 am with Pranesh/i }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   const audit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(audit.violations).toEqual([]);
 
   await selectFirstSlot(page);
-  await expect(page.getByRole("alert")).toContainText("just taken");
+  await fillDetails(page);
+  await page.getByRole("combobox", { name: "Demo topic" }).click();
+  await page.getByRole("option", { name: "AI Voice Assistant" }).click();
+  const leadRequest = page.waitForRequest("**/api/leads");
+  await page.getByRole("button", { name: "Confirm booking" }).click();
+  expect((await leadRequest).postDataJSON()).toMatchObject({
+    interested_in: "AI Voice Assistant",
+    work_email: "calendar-ui@example.test",
+  });
+  await expect(page.getByText(/just taken/)).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Choose a date" }),
   ).toBeVisible();
 
-  await page
-    .getByRole("group", { name: "Available appointment times" })
-    .getByRole("button")
-    .first()
-    .click();
-  await page.getByRole("button", { name: "Confirm this time" }).click();
+  await page.getByText("Pranesh", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: /Pranesh/ })).toBeChecked();
+  await expect(
+    page.getByRole("button", { name: /11:00 am with Pranesh/i }),
+  ).toBeVisible();
+  await selectFirstSlot(page);
+  await expect(
+    page.getByRole("combobox", { name: "Demo topic" }),
+  ).toContainText("AI Voice Assistant");
+  await page.getByRole("button", { name: "Confirm booking" }).click();
   await expect(
     page.getByRole("heading", { name: "You’re booked." }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Meeting link" }),
+  ).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
   await expect(
     page.getByText("Your meeting with Pranesh", { exact: false }),
   ).toBeVisible();
   expect(requests).toHaveLength(2);
   expect(requests[0].presenter).toBe("khushi@bizgenix.ai");
   expect(requests[1].presenter).toBe("pranesh@bizgenix.ai");
+});
+
+test("a stale time cannot advance to the details form", async ({ page }) => {
+  await mockAvailability(page);
+  await page.route("**/api/bookings/hold", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          status: 409,
+          json: {
+            error:
+              "That time was just taken. Please choose another available slot.",
+          },
+        })
+      : route.fallback(),
+  );
+  await openCalendar(page);
+  const slot = page.getByRole("button", { name: /10:30 am with Khushi/i });
+  await slot.click();
+  await expect(page.getByRole("alert")).toContainText("just taken");
+  await expect(slot).toHaveCount(0);
+  await expect(page.getByLabel("Work email")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Refresh available times" }),
+  ).toBeVisible();
+});
+
+test("an expired time sends visitors back to the schedule with their draft intact", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await mockAvailability(page);
+  let holds = 0;
+  await page.route("**/api/bookings/hold", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          json: {
+            expiresInMs: ++holds === 1 ? 60_000 : 300_000,
+          },
+        })
+      : route.fallback(),
+  );
+  await openCalendar(page);
+  await selectFirstSlot(page);
+  await page.getByLabel("Work email").fill("draft@example.test");
+  await page.clock.fastForward(61_000);
+  await expect(
+    page.getByRole("button", { name: "Confirm booking" }),
+  ).toBeDisabled();
+  await expect(page.getByText(/time hold expired/)).toBeVisible();
+  const release = page.waitForRequest(
+    (request) =>
+      request.url().endsWith("/api/bookings/hold") &&
+      request.method() === "DELETE",
+  );
+  await page.getByRole("button", { name: "Back to schedule" }).click();
+  await release;
+  await selectFirstSlot(page);
+  await expect(page.getByLabel("Work email")).toHaveValue("draft@example.test");
+  const closeRelease = page.waitForRequest(
+    (request) =>
+      request.url().endsWith("/api/bookings/hold") &&
+      request.method() === "DELETE",
+  );
+  await page.getByRole("button", { name: "Close enquiry" }).click();
+  await closeRelease;
 });
 
 test("an ambiguous calendar response locks and retries the same host and time", async ({
@@ -159,15 +249,9 @@ test("an ambiguous calendar response locks and retries the same host and time", 
   });
 
   await openCalendar(page);
+  await selectFirstSlot(page);
   await fillDetails(page);
-  await page
-    .getByRole("button", { name: "Save details and choose a time" })
-    .click();
-  await expect(
-    page.getByRole("button", { name: /10:30 am with Khushi/i }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: /10:30 am with Khushi/i }).click();
-  const submit = page.getByRole("button", { name: "Confirm this time" });
+  const submit = page.getByRole("button", { name: "Confirm booking" });
   await submit.scrollIntoViewIfNeeded();
   const position = (await submit.boundingBox())!;
   await page.mouse.dblclick(
@@ -184,8 +268,8 @@ test("an ambiguous calendar response locks and retries the same host and time", 
     "Please retry the same time",
   );
   await expect(
-    page.getByRole("button", { name: "Edit your details" }),
-  ).toBeDisabled();
+    page.getByRole("button", { name: "Back to schedule" }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Check and retry booking" }).click();
   await expect(
     page.getByRole("heading", { name: "You’re booked." }),
@@ -223,10 +307,6 @@ test("unavailable calendars offer retry and the existing plan enquiry", async ({
     });
   });
   await openCalendar(page);
-  await fillDetails(page);
-  await page
-    .getByRole("button", { name: "Save details and choose a time" })
-    .click();
   await expect(
     page.getByText("We can’t check demo times right now."),
   ).toBeVisible();

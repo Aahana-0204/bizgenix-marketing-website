@@ -1,5 +1,6 @@
 import "server-only";
 import { env } from "@/config/server";
+import { googleCalendarHostEmails } from "@/config/google-calendar-hosts";
 import { database } from "@/infrastructure/prisma/client";
 import { GoogleCalendar } from "@/infrastructure/google/calendar";
 import { GoogleScheduling } from "@/application/GoogleScheduling";
@@ -12,7 +13,6 @@ export function googleSettings() {
     !env.NEXT_PUBLIC_SITE_URL ||
     !env.GOOGLE_CLIENT_ID ||
     !env.GOOGLE_CLIENT_SECRET ||
-    !env.GOOGLE_CALENDAR_HOST_EMAILS ||
     !env.GOOGLE_CALENDAR_TOKEN_KEY ||
     !env.GOOGLE_CALENDAR_SETUP_SECRET ||
     !env.CRON_SECRET
@@ -27,9 +27,7 @@ export function googleSettings() {
     createMeet: env.GOOGLE_CALENDAR_CREATE_MEET === "true",
     tokenKey: env.GOOGLE_CALENDAR_TOKEN_KEY,
     setupSecret: env.GOOGLE_CALENDAR_SETUP_SECRET,
-    hosts: env.GOOGLE_CALENDAR_HOST_EMAILS.split(",").map((s) =>
-      s.trim().toLowerCase(),
-    ),
+    hosts: googleCalendarHostEmails(env.GOOGLE_CALENDAR_HOST_EMAILS),
     redirectUri: new URL(
       "/api/calendar/google/callback",
       env.NEXT_PUBLIC_SITE_URL,
