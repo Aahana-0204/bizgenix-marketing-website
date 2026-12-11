@@ -17,11 +17,7 @@ async function process(request: Request) {
       )
     )
       throw new AppError(401, "Unauthorized.");
-    if (
-      env.SCHEDULING_PROVIDER === "google" &&
-      env.DATABASE_URL &&
-      env.GOOGLE_CLIENT_ID
-    ) {
+    if (env.SCHEDULING_PROVIDER === "google" && env.DATABASE_URL) {
       try {
         const recovery = await googleScheduling().reconcilePending();
         if (recovery.failed)

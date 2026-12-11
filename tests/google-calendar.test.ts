@@ -4,6 +4,7 @@ import {
   nextCandidateDate,
   indiaDate,
   isFree,
+  workingHoursSlots,
   type SchedulingRules,
 } from "@/domain/scheduling";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@/infrastructure/google/security";
 import {
   GoogleCalendar,
+  GoogleRefreshError,
   googleMeetingUrl,
 } from "@/infrastructure/google/calendar";
 import { GoogleScheduling } from "@/application/GoogleScheduling";
@@ -52,21 +54,30 @@ describe("automatic slots for a connected host", () => {
       const busy = vi.fn().mockResolvedValue([]);
       const google = { accessToken, busy } as unknown as GoogleCalendar;
       const scheduler = new GoogleScheduling(db, google, rules, hosts);
-      const slots = await scheduler.availability("2026-10-26");
-      expect(slots).toHaveLength(15);
+      const { slots, unavailableHosts } =
+        await scheduler.availability("2026-10-26");
+      expect(slots).toHaveLength(13);
       expect(new Set(slots.map(({ presenter }) => presenter))).toEqual(
         new Set([hosts[1]]),
       );
+      expect(unavailableHosts).toEqual([hosts[0]]);
       expect(busy).toHaveBeenCalledTimes(1);
       busy.mockRejectedValue(new Error("provider unavailable"));
       await expect(scheduler.availability("2026-10-26")).rejects.toMatchObject({
         status: 503,
       });
+      accessToken.mockRejectedValueOnce(
+        new GoogleRefreshError("GOOGLE_REFRESH_RECONNECT"),
+      );
+      const disconnected = await scheduler.availability("2026-10-26");
+      expect(disconnected.manualHosts).toEqual([hosts[0]]);
+      expect(disconnected.unavailableHosts).toEqual([hosts[1]]);
+      expect(disconnected.slots).toHaveLength(13);
     } finally {
       vi.useRealTimers();
     }
   });
-  it("offers Pranesh's slots while the second host is unconnected, and removes his busy periods", async () => {
+  it("offers website slots for a disconnected host and applies Google busy periods to a connected host", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-25T00:00:00Z"));
     try {
@@ -89,11 +100,24 @@ describe("automatic slots for a connected host", () => {
         "pranesh@bizgenix.ai",
         "khushi@bizgenix.ai",
       ]);
-      expect(await scheduler.availability("2026-10-26")).toHaveLength(15);
+      const availability = await scheduler.availability("2026-10-26");
+      expect(availability.slots).toHaveLength(26);
+      expect(availability.unavailableHosts).toEqual([]);
+      expect(
+        availability.slots.filter(
+          ({ presenter }) => presenter === "khushi@bizgenix.ai",
+        ),
+      ).toHaveLength(13);
       busy.mockResolvedValue([
         { start: "2026-10-26T07:30:00Z", end: "2026-10-26T08:00:00Z" },
       ]);
-      const slots = await scheduler.availability("2026-10-26");
+      const { slots } = await scheduler.availability(
+        "2026-10-26",
+        "pranesh@bizgenix.ai",
+      );
+      expect(db.googleCalendarConnection.findMany).toHaveBeenLastCalledWith({
+        where: { email: { in: ["pranesh@bizgenix.ai"] } },
+      });
       expect(slots).toContainEqual({
         startAt: "2026-10-26T05:00:00.000Z",
         presenter: "pranesh@bizgenix.ai",
@@ -103,10 +127,10 @@ describe("automatic slots for a connected host", () => {
         presenter: "pranesh@bizgenix.ai",
       });
       expect(slots).not.toContainEqual({
-        startAt: "2026-10-26T08:00:00.000Z",
+        startAt: "2026-10-26T07:00:00.000Z",
         presenter: "pranesh@bizgenix.ai",
       });
-      expect(slots).toHaveLength(12);
+      expect(slots).toHaveLength(11);
     } finally {
       vi.useRealTimers();
     }
@@ -121,33 +145,44 @@ describe("Google booking availability rules", () => {
       "2026-10-27",
     );
   });
-  it("automatically creates fifteen 30-minute appointments from 10:30am to 6pm IST", () => {
+  it("offers half-hour appointments from 10:30am to 6pm IST around lunch", () => {
     const slots = candidateSlots(
       "2026-10-26",
       rules,
       new Date("2026-10-25T00:00:00Z"),
     );
-    expect(slots).toHaveLength(15);
+    expect(slots).toHaveLength(13);
+    expect(workingHoursSlots("2026-10-26", rules)).toEqual(slots);
     expect(slots[0]).toBe("2026-10-26T05:00:00.000Z");
     expect(slots.at(-1)).toBe("2026-10-26T12:00:00.000Z");
     expect(Date.parse(slots.at(-1)!) + rules.durationMinutes * 60000).toBe(
       Date.parse("2026-10-26T18:00:00+05:30"),
     );
+    expect(slots).toContain("2026-10-26T07:30:00.000Z"); // 1:00 pm IST.
+    expect(slots).not.toContain("2026-10-26T08:00:00.000Z"); // 1:30 pm IST.
+    expect(slots).not.toContain("2026-10-26T08:30:00.000Z"); // 2:00 pm IST.
+    expect(slots).toContain("2026-10-26T09:00:00.000Z"); // 2:30 pm IST.
     expect(
-      slots
-        .slice(1)
-        .every(
-          (slot, i) => Date.parse(slot) - Date.parse(slots[i]) === 1800000,
-        ),
-    ).toBe(true);
+      workingHoursSlots("2026-10-26", { ...rules, durationMinutes: 60 }),
+    ).not.toContain("2026-10-26T07:30:00.000Z");
   });
   it("uses Indian local dates at a UTC day boundary", () => {
     expect(indiaDate(new Date("2026-10-25T20:00:00Z"))).toBe("2026-10-26");
   });
-  it("respects working hours, weekends, notice, horizon and half-hour starts", () => {
-    const now = new Date("2026-10-26T06:00:00Z"); // Monday 11:30 IST.
+  it("opens same-day slots at noon for morning visitors", () => {
+    const now = new Date("2026-10-26T06:29:00Z"); // Monday 11:59 IST.
     const slots = candidateSlots("2026-10-26", rules, now);
-    expect(slots[0]).toBe("2026-10-26T08:00:00.000Z"); // 13:30 IST.
+    expect(slots.slice(0, 4)).toEqual([
+      "2026-10-26T06:30:00.000Z", // 12:00 pm IST.
+      "2026-10-26T07:00:00.000Z",
+      "2026-10-26T07:30:00.000Z",
+      "2026-10-26T09:00:00.000Z", // 2:30 pm IST.
+    ]);
+  });
+  it("respects notice after noon, working days, horizon and half-hour starts", () => {
+    const now = new Date("2026-10-26T06:31:00Z"); // Monday 12:01 IST.
+    const slots = candidateSlots("2026-10-26", rules, now);
+    expect(slots[0]).toBe("2026-10-26T09:00:00.000Z"); // 2:30 pm IST.
     expect(slots.at(-1)).toBe("2026-10-26T12:00:00.000Z"); // Ends at 18:00 IST.
     expect(candidateSlots("2026-10-31", rules, now)).toEqual([]);
     expect(candidateSlots("2026-10-25", rules, now)).toEqual([]);
@@ -275,39 +310,24 @@ describe("Google Calendar API contracts", () => {
       ),
     ).rejects.toThrow("temporarily unavailable");
   });
-  it("creates an opaque event on only the assigned host's calendar with an attendee invitation and stable event ID", async () => {
-    const http = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(Response.json({ id: "abc123", status: "confirmed" }));
-    await new GoogleCalendar(config, http).create(
-      "access",
-      "host@example.test",
-      {
-        eventId: "abc123",
-        leadId: "lead",
-        fullName: "Guest",
-        email: "guest@example.test",
-        topic: "AI CRM",
-        start: "2026-10-26T05:00:00Z",
-        end: "2026-10-26T05:30:00Z",
-      },
-    );
-    const [url, init] = http.mock.calls[0];
-    expect(url).toContain(
-      "calendars/host%40example.test/events?sendUpdates=all",
-    );
-    const body = JSON.parse(init?.body as string);
-    expect(body).toMatchObject({
-      id: "abc123",
-      transparency: "opaque",
-      attendees: [{ email: "guest@example.test" }],
-      extendedProperties: { private: { leadId: "lead" } },
-    });
-    expect(body.attendees).toHaveLength(1);
-    expect(body).not.toHaveProperty("conferenceData");
+  it("waits for a meeting link before requesting an invitation email", async () => {
+    const http = vi.fn<typeof fetch>();
+    await expect(
+      new GoogleCalendar(config, http).inviteGuest(
+        "access",
+        "host@example.test",
+        { id: "abc123", status: "confirmed" },
+        { email: "guest@example.test", displayName: "Guest" },
+      ),
+    ).rejects.toThrow("still creating your meeting link");
+    expect(http).not.toHaveBeenCalled();
   });
   it("creates a Meet event for the chosen topic, then invites the guest", async () => {
-    const event = { id: "abc123", status: "confirmed" };
+    const event = {
+      id: "abc123",
+      status: "confirmed",
+      description: "Demo topic: WhatsApp Workflows",
+    };
     const http = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(Response.json(event))
@@ -325,14 +345,12 @@ describe("Google Calendar API contracts", () => {
         }),
       )
       .mockResolvedValueOnce(Response.json(event));
-    const google = new GoogleCalendar({ ...config, createMeet: true }, http);
+    const google = new GoogleCalendar(config, http);
     const guest = { email: "guest@example.test", displayName: "Guest" };
     const calendar = "khushi@bizgenix.ai";
     await google.create("access", calendar, {
       eventId: event.id,
       leadId: "lead",
-      email: guest.email,
-      fullName: guest.displayName,
       topic: "WhatsApp Workflows",
       start: "2026-10-26T05:00:00Z",
       end: "2026-10-26T05:30:00Z",
@@ -343,6 +361,8 @@ describe("Google Calendar API contracts", () => {
     );
     const body = JSON.parse(createInit?.body as string);
     expect(body).toMatchObject({
+      id: event.id,
+      transparency: "opaque",
       summary: "Bizgenix demo: WhatsApp Workflows",
       description: expect.stringContaining("Demo topic: WhatsApp Workflows"),
       conferenceData: {
@@ -351,7 +371,9 @@ describe("Google Calendar API contracts", () => {
           conferenceSolutionKey: { type: "hangoutsMeet" },
         },
       },
-      extendedProperties: { private: { inviteWithMeet: "true" } },
+      extendedProperties: {
+        private: { leadId: "lead", inviteWithMeet: "true" },
+      },
     });
     expect(body).not.toHaveProperty("attendees");
 
@@ -367,6 +389,8 @@ describe("Google Calendar API contracts", () => {
     expect(inviteInit?.method).toBe("PATCH");
     expect(JSON.parse(inviteInit?.body as string)).toEqual({
       attendees: [guest],
+      description:
+        "Demo topic: WhatsApp Workflows\n\nJoin with Google Meet\nhttps://meet.google.com/abc-defg-hij",
     });
   });
   it("distinguishes absent events from provider errors for safe retry recovery", async () => {

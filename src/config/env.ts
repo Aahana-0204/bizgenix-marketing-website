@@ -35,7 +35,6 @@ export const envSchema = z
     SCHEDULING_PROVIDER: z.enum(["google", "calcom"]).default("google"),
     GOOGLE_CLIENT_ID: optionalText,
     GOOGLE_CLIENT_SECRET: optionalText,
-    GOOGLE_CALENDAR_CREATE_MEET: z.enum(["true", "false"]).default("true"),
     GOOGLE_CALENDAR_HOST_EMAILS: z.preprocess(
       (v) => (v === "" ? undefined : v),
       z
@@ -43,11 +42,11 @@ export const envSchema = z
         .refine((v) => {
           const emails = googleCalendarHostEmails(v);
           return (
-            emails.length === 2 &&
-            new Set(emails).size === 2 &&
+            emails.length >= 2 &&
+            new Set(emails).size === emails.length &&
             emails.every((email) => z.email().safeParse(email).success)
           );
-        }, "Configure two different Google Calendar email addresses")
+        }, "Configure at least two distinct Google Calendar email addresses")
         .default("khushi@bizgenix.ai,pranesh@bizgenix.ai"),
     ),
     GOOGLE_CALENDAR_TOKEN_KEY: z.preprocess(
@@ -58,6 +57,10 @@ export const envSchema = z
         .optional(),
     ),
     GOOGLE_CALENDAR_SETUP_SECRET: z.preprocess(
+      (v) => (v === "" ? undefined : v),
+      z.string().min(32).optional(),
+    ),
+    BOOKING_ADMIN_SECRET: z.preprocess(
       (v) => (v === "" ? undefined : v),
       z.string().min(32).optional(),
     ),

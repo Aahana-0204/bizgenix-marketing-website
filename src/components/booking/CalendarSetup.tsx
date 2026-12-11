@@ -24,7 +24,7 @@ export function CalendarSetup({
   const [message, setMessage] = useState(() =>
     initialStatus
       ? initialStatus === "connected"
-        ? "Google Calendar connected. Unlock setup to check both hosts."
+        ? "Google Calendar connected. Unlock setup to check your connection."
         : "The calendar could not be connected. Select the approved Google account and grant both calendar permissions, then try again."
       : "",
   );
@@ -69,9 +69,8 @@ export function CalendarSetup({
         <div className="eyebrow">HOST CALENDAR SETUP</div>
         <h1>Connect your demo calendars.</h1>
         <p>
-          Each host connects their own Google account. Visitors will be offered
-          times when either host is available, and one host is assigned to each
-          appointment.
+          Each host connects their own Google account. Visitors can choose a
+          host and an available time on that host’s calendar.
         </p>
         <p className="form-alert info">
           Slots are generated automatically: {timeLabel(startHour)}–
@@ -131,6 +130,9 @@ export function CalendarSetup({
           Connect the primary calendar used for sales meetings. The setup key
           stays in this browser tab and is cleared before Google authorization.
         </p>
+        <Link href="/admin/calendar" className="text-button">
+          Open demo calendar admin
+        </Link>
       </div>
     </main>
   );

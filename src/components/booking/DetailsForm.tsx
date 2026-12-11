@@ -36,6 +36,7 @@ export default function DetailsForm({
   onSuccess: (result: LeadResult, data: ValidLead) => void | Promise<void>;
 }) {
   const [failure, setFailure] = useState("");
+  const calendarPreview = kind === "demo" && config.localSchedulePreview;
   const {
     register,
     control,
@@ -173,8 +174,9 @@ export default function DetailsForm({
       )}
       {config.preview && (
         <p className="form-alert info">
-          Preview mode: details are stored only in this server session. CRM
-          delivery and email are not active.
+          {calendarPreview
+            ? "Local preview. Connect Google Calendar to confirm appointments."
+            : "Preview mode: details are stored only in this server session. CRM delivery and email are not active."}
         </p>
       )}
       <div className="form-grid">
@@ -278,7 +280,7 @@ export default function DetailsForm({
       <div role="alert" aria-live="polite">
         {failure && <p className="form-alert">{failure}</p>}
       </div>
-      <p className="form-helper">{copy.helper}</p>
+      {!calendarPreview && <p className="form-helper">{copy.helper}</p>}
       <button
         className="button form-submit"
         disabled={

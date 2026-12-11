@@ -24,7 +24,6 @@ export function googleSettings() {
   return {
     clientId: env.GOOGLE_CLIENT_ID,
     clientSecret: env.GOOGLE_CLIENT_SECRET,
-    createMeet: env.GOOGLE_CALENDAR_CREATE_MEET === "true",
     tokenKey: env.GOOGLE_CALENDAR_TOKEN_KEY,
     setupSecret: env.GOOGLE_CALENDAR_SETUP_SECRET,
     hosts: googleCalendarHostEmails(env.GOOGLE_CALENDAR_HOST_EMAILS),
@@ -35,10 +34,21 @@ export function googleSettings() {
   };
 }
 export function googleScheduling() {
-  const settings = googleSettings();
+  if (env.SCHEDULING_PROVIDER !== "google" || !env.DATABASE_URL)
+    throw new AppError(503, "We can’t check demo times right now.");
+  const google =
+    env.GOOGLE_CLIENT_ID &&
+    env.GOOGLE_CLIENT_SECRET &&
+    env.GOOGLE_CALENDAR_TOKEN_KEY
+      ? new GoogleCalendar({
+          clientId: env.GOOGLE_CLIENT_ID,
+          clientSecret: env.GOOGLE_CLIENT_SECRET,
+          tokenKey: env.GOOGLE_CALENDAR_TOKEN_KEY,
+        })
+      : null;
   return new GoogleScheduling(
     database(),
-    new GoogleCalendar(settings),
+    google,
     {
       durationMinutes: env.BOOKING_DURATION_MINUTES,
       bufferMinutes: env.BOOKING_BUFFER_MINUTES,
@@ -48,6 +58,6 @@ export function googleScheduling() {
       endHour: env.BOOKING_END_HOUR,
       weekdays: env.BOOKING_WEEKDAYS.split(",").map(Number),
     },
-    settings.hosts,
+    googleCalendarHostEmails(env.GOOGLE_CALENDAR_HOST_EMAILS),
   );
 }

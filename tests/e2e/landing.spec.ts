@@ -23,7 +23,9 @@ async function fillContactDetails(page: Page) {
   await page.getByRole("checkbox").check();
 }
 async function scheduleWithKhushi(page: Page) {
-  await page.getByRole("button", { name: /10:30 am with Khushi/i }).click();
+  await page
+    .getByRole("button", { name: /10:30 am – 11:00 am available/i })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Your details" }),
   ).toBeVisible();

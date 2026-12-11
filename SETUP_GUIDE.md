@@ -72,8 +72,8 @@ Do not use the Redis TCP password in place of the REST token. [Official connecti
 2. Copy each displayed SPF/DKIM verification record into your DNS provider exactly. Do not replace unrelated existing mail records. Click **Verify DNS Records** after propagation.
 3. Open **API Keys** → **Create API Key**. Scope it to the sending domain; copy it once into RESEND_API_KEY.
 4. Set EMAIL_FROM to an address on that verified domain, with an approved display name if wanted.
-5. Set ROUTE_QUALIFIER_EMAIL to Ashta’s approved address, and comma-separated ROUTE_PRESENTER_EMAILS to Pranesh/Khushi’s approved addresses. Closing addresses can be listed in ROUTE_CLOSING_EMAILS, but this application does not send pre-demo messages to them.
-6. Submit a staging lead, run the outbox, and check Resend delivery diagnostics and the recipient inbox. The scheduling provider emails the attendee invitation. The app sends internal notifications.
+5. Set `ROUTE_QUALIFIER_EMAIL` to Ashta’s approved address and `ROUTE_PRESENTER_EMAILS` to the comma-separated presenter addresses. For direct bookings, the app uses the selected account from `GOOGLE_CALENDAR_HOST_EMAILS` for the host notification. `ROUTE_CLOSING_EMAILS` lists contacts for post-demo handover.
+6. Submit a staging booking, run the outbox, and check Resend delivery diagnostics and the recipient inboxes. For direct bookings the app sends separate host and client confirmations. Google Calendar sends the invitation when the selected host has connected their account.
 
 The app uses per-recipient idempotency keys. Inspect [Resend domain instructions](https://resend.com/docs/dashboard/domains/introduction) and [idempotency retention](https://resend.com/docs/dashboard/emails/idempotency-keys) when operating retries.
 

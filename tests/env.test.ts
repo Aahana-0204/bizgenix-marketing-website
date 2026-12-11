@@ -24,6 +24,18 @@ describe("environment configuration", () => {
       NEXT_PUBLIC_GET_STARTED_URL: undefined,
     });
   });
+  it("accepts a third Google Calendar host and still rejects duplicate hosts", () => {
+    const hosts = "one@example.test,two@example.test,three@example.test";
+    expect(parseEnv({ GOOGLE_CALENDAR_HOST_EMAILS: hosts })).toMatchObject({
+      GOOGLE_CALENDAR_HOST_EMAILS: hosts,
+    });
+    expect(() =>
+      parseEnv({
+        GOOGLE_CALENDAR_HOST_EMAILS:
+          "one@example.test,two@example.test,ONE@example.test",
+      }),
+    ).toThrow("GOOGLE_CALENDAR_HOST_EMAILS");
+  });
   it("rejects unsafe public URLs", () => {
     expect(() =>
       parseEnv({ NEXT_PUBLIC_GET_STARTED_URL: "javascript:alert(1)" }),

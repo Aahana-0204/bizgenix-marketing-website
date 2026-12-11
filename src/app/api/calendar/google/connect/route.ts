@@ -24,6 +24,11 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   return handle(async () => {
     const config = authorize(request);
+    if (request.headers.get("origin") !== new URL(config.redirectUri).origin)
+      throw new AppError(
+        403,
+        "Open calendar setup at the configured site address before connecting Google.",
+      );
     const { email } = z
       .object({ email: z.email().transform((s) => s.toLowerCase()) })
       .parse(await readJson(request));

@@ -42,7 +42,12 @@ export type CalBookingProof = {
 export type Job = {
   id: string;
   type: string;
-  payload: { leadId: string; bookingUid?: string; conversion?: boolean };
+  payload: {
+    leadId: string;
+    bookingUid?: string;
+    bookingEventAt?: string;
+    conversion?: boolean;
+  };
   idempotencyKey: string;
   attempts: number;
   leaseToken: string;

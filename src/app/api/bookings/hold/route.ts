@@ -21,12 +21,15 @@ export async function POST(request: Request) {
         429,
         "Too many calendar requests. Please try again in a few minutes.",
       );
-    const { expiresAt } = await googleScheduling().holdSlot(
+    const { expiresAt, provider } = await googleScheduling().holdSlot(
       holdToken,
       startAt,
       presenter,
     );
-    return json({ expiresInMs: Math.max(0, expiresAt.getTime() - Date.now()) });
+    return json({
+      expiresInMs: Math.max(0, expiresAt.getTime() - Date.now()),
+      provider,
+    });
   });
 }
 

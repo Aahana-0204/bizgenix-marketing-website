@@ -6,13 +6,23 @@ import { googleCalendarHostName } from "@/config/google-calendar-hosts";
 import type { LeadResult } from "./DetailsForm";
 import type { ConfirmedBooking } from "./BookingModal";
 import type { LeadInput } from "@/shared/schemas";
-import { indiaDate, nextCandidateDate } from "@/domain/scheduling";
+import {
+  candidateSlots,
+  indiaDate,
+  nextCandidateDate,
+  workingHoursSlots,
+} from "@/domain/scheduling";
 import { Icon } from "../ui/Icon";
 import { track } from "@/lib/tracking";
 import DetailsForm from "./DetailsForm";
+import BookingDatePicker, { bookingTimeRange } from "./BookingDatePicker";
 
 type Slot = { startAt: string; presenter: string };
-type SlotHold = Slot & { holdToken: string; expiresInMs: number };
+type SlotHold = Slot & {
+  holdToken: string;
+  expiresInMs: number;
+  manual: boolean;
+};
 type HoldAttempt = Slot & { holdToken: string };
 
 function sameSlot(first: Slot, second: Slot) {
@@ -44,7 +54,7 @@ function isSlot(value: unknown): value is Slot {
   );
 }
 
-function parseSlots(value: unknown): Slot[] {
+function parseAvailability(value: unknown) {
   if (
     typeof value !== "object" ||
     value === null ||
@@ -53,42 +63,22 @@ function parseSlots(value: unknown): Slot[] {
     !value.slots.every(isSlot)
   )
     throw new Error("We couldn’t read the available times. Please try again.");
-  return value.slots;
-}
-
-const timeLabel = (value: string) =>
-  new Intl.DateTimeFormat("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  }).format(new Date(value));
-
-function monthLabel(value: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${value}-01T12:00:00Z`));
-}
-
-function calendarDays(month: string) {
-  const [year, monthNumber] = month.split("-").map(Number);
-  const count = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-  const offset = new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay();
-  return [
-    ...Array.from({ length: offset }, () => ""),
-    ...Array.from(
-      { length: count },
-      (_, day) =>
-        `${year}-${String(monthNumber).padStart(2, "0")}-${String(day + 1).padStart(2, "0")}`,
+  const emails = (list: unknown) =>
+    Array.isArray(list)
+      ? list.filter((email) => typeof email === "string")
+      : [];
+  return {
+    slots: value.slots,
+    unavailableHosts: emails(
+      "unavailableHosts" in value ? value.unavailableHosts : undefined,
     ),
-  ];
+    manualHosts: emails("manualHosts" in value ? value.manualHosts : undefined),
+  };
 }
 
-function monthOffset(value: string, offset: number) {
-  const [year, month] = value.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1 + offset, 1));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+function timeRange(startAt: string, duration: number) {
+  const endAt = new Date(Date.parse(startAt) + duration * 60_000).toISOString();
+  return bookingTimeRange(startAt, endAt);
 }
 
 export default function GoogleCalendarSlots({
@@ -96,21 +86,21 @@ export default function GoogleCalendarSlots({
   step,
   onConfirmed,
   onStepChange,
-  onPlanEnquiry,
 }: {
   config: PublicSite;
   step: number;
   onConfirmed: (booking: ConfirmedBooking) => void;
   onStepChange: (step: number) => void;
-  onPlanEnquiry: () => void;
 }) {
   const [date, setDate] = useState(() =>
     nextCandidateDate(config.bookingRules),
   );
   const [month, setMonth] = useState(() => date.slice(0, 7));
   const [slots, setSlots] = useState<Slot[]>([]);
-  const [host, setHost] = useState(config.googleHosts[0].email);
-  const [selected, setSelected] = useState<SlotHold | null>(null);
+  const [unavailableHosts, setUnavailableHosts] = useState<string[]>([]);
+  const [manualHosts, setManualHosts] = useState<string[]>([]);
+  const [preferredHost, setPreferredHost] = useState<string>();
+  const [selected, setSelected] = useState<Slot | SlotHold | null>(null);
   const [reservingTime, setReservingTime] = useState(false);
   const [expiredToken, setExpiredToken] = useState("");
   const holdAttempt = useRef<HoldAttempt | null>(null);
@@ -133,22 +123,43 @@ export default function GoogleCalendarSlots({
       ),
     };
   });
-  const days = calendarDays(month);
   const firstMonth = today.slice(0, 7);
   const lastMonth = maxDate.slice(0, 7);
-  const hostSlots = slots.filter((slot) => slot.presenter === host);
-  const holdExpired = selected?.holdToken === expiredToken;
+  const schedulePreview = config.localSchedulePreview;
+  const hostsWithTimes = config.googleHosts.filter(({ email }) =>
+    slots.some(({ presenter }) => presenter === email),
+  );
+  const host =
+    preferredHost ??
+    hostsWithTimes.find(({ email }) => !manualHosts.includes(email))?.email ??
+    hostsWithTimes[0]?.email ??
+    config.googleHosts.find(({ email }) => !unavailableHosts.includes(email))
+      ?.email ??
+    config.googleHosts[0].email;
+  const selectedHostName = googleCalendarHostName(host);
+  const workingTimes = workingHoursSlots(date, config.bookingRules);
+  const availableTimes = new Set(
+    schedulePreview
+      ? candidateSlots(date, config.bookingRules)
+      : slots
+          .filter((slot) => slot.presenter === host)
+          .map(({ startAt }) => startAt),
+  );
+  const checkingTimes = !schedulePreview && loading;
+  const hasAvailableTimes =
+    !availabilityFailed &&
+    !unavailableHosts.includes(host) &&
+    workingTimes.some((startAt) => availableTimes.has(startAt));
+  const activeHold = selected && "holdToken" in selected ? selected : null;
+  const holdExpired = activeHold?.holdToken === expiredToken;
 
   function resetAvailability() {
     setLoading(true);
     setSlots([]);
+    setUnavailableHosts([]);
+    setManualHosts([]);
     setError("");
     setAvailabilityFailed(false);
-  }
-
-  function refreshAvailability() {
-    resetAvailability();
-    setRetry((value) => value + 1);
   }
 
   function clearHold() {
@@ -176,26 +187,32 @@ export default function GoogleCalendarSlots({
   }, []);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!activeHold) return;
     const timer = window.setTimeout(
-      () => setExpiredToken(selected.holdToken),
-      selected.expiresInMs,
+      () => setExpiredToken(activeHold.holdToken),
+      activeHold.expiresInMs,
     );
     return () => window.clearTimeout(timer);
-  }, [selected]);
+  }, [activeHold]);
 
   useEffect(() => {
+    if (schedulePreview) return;
     const controller = new AbortController();
-    fetch(`/api/availability?date=${date}`, {
+    const query = new URLSearchParams({ date });
+    fetch(`/api/availability?${query}`, {
       cache: "no-store",
       signal: controller.signal,
     })
       .then(async (response) => {
         if (!response.ok) throw new Error("Calendar availability failed");
-        return parseSlots(await response.json());
+        return parseAvailability(await response.json());
       })
       .then((available) => {
-        if (!controller.signal.aborted) setSlots(available);
+        if (!controller.signal.aborted) {
+          setSlots(available.slots);
+          setUnavailableHosts(available.unavailableHosts);
+          setManualHosts(available.manualHosts);
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) setAvailabilityFailed(true);
@@ -204,10 +221,16 @@ export default function GoogleCalendarSlots({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [date, retry]);
+  }, [date, retry, schedulePreview]);
 
   async function reserve(slot: Slot) {
     if (reserving.current) return;
+    setPreferredHost(slot.presenter);
+    if (schedulePreview) {
+      setSelected(slot);
+      onStepChange(2);
+      return;
+    }
     reserving.current = true;
     setReservingTime(true);
     setError("");
@@ -235,7 +258,9 @@ export default function GoogleCalendarSlots({
         if (response.status === 409 || response.status === 422) {
           void clearHold();
           setSlots((current) =>
-            current.filter((other) => !sameSlot(other, slot)),
+            data.code === "DEMO_HOST_DAY_FULL"
+              ? current.filter((other) => other.presenter !== slot.presenter)
+              : current.filter((other) => !sameSlot(other, slot)),
           );
         }
         setError(data.error || "We couldn’t hold this time. Please try again.");
@@ -248,7 +273,11 @@ export default function GoogleCalendarSlots({
         void releaseHold(attempt.holdToken);
         return;
       }
-      setSelected({ ...attempt, expiresInMs });
+      setSelected({
+        ...attempt,
+        expiresInMs,
+        manual: data.provider === "manual",
+      });
       onStepChange(2);
     } catch {
       if (holdAttempt.current === attempt)
@@ -260,7 +289,7 @@ export default function GoogleCalendarSlots({
   }
 
   async function confirm(result: LeadResult) {
-    if (!selected || confirming.current) return;
+    if (!activeHold || confirming.current) return;
     confirming.current = true;
     setBooking(true);
     setError("");
@@ -273,9 +302,9 @@ export default function GoogleCalendarSlots({
         },
         body: JSON.stringify({
           leadId: result.leadId,
-          startAt: selected.startAt,
-          presenter: selected.presenter,
-          holdToken: selected.holdToken,
+          startAt: activeHold.startAt,
+          presenter: activeHold.presenter,
+          holdToken: activeHold.holdToken,
         }),
       });
       const data: unknown = await response.json();
@@ -308,7 +337,7 @@ export default function GoogleCalendarSlots({
         throw new Error(
           "We couldn’t verify your booking yet. Please retry the same time.",
         );
-      const confirmed = {
+      const confirmed: ConfirmedBooking = {
         status: data.status,
         uid: data.uid,
         startAt: data.startAt,
@@ -319,11 +348,15 @@ export default function GoogleCalendarSlots({
         presenter:
           "presenter" in data && typeof data.presenter === "string"
             ? data.presenter
-            : selected.presenter,
+            : activeHold.presenter,
         meetingUrl:
           "meetingUrl" in data && typeof data.meetingUrl === "string"
             ? data.meetingUrl
             : undefined,
+        provider:
+          "provider" in data && data.provider === "manual"
+            ? "manual"
+            : "google",
       };
       track(
         "demo_booking_confirmed",
@@ -359,7 +392,7 @@ export default function GoogleCalendarSlots({
                   timeZone: "Asia/Kolkata",
                 }).format(new Date(selected.startAt))}
                 {" · "}
-                {timeLabel(selected.startAt)} IST
+                {timeRange(selected.startAt, config.bookingDuration)} IST
               </span>
             </span>
           </div>
@@ -390,7 +423,7 @@ export default function GoogleCalendarSlots({
               initialData={leadData}
               submitLabel="Confirm booking"
               pendingLabel="Confirming your booking…"
-              submitDisabled={holdExpired}
+              submitDisabled={schedulePreview || holdExpired}
               onBack={(data) => {
                 setLeadData(data);
                 returnToSchedule();
@@ -402,11 +435,15 @@ export default function GoogleCalendarSlots({
               }}
             />
           )}
-          <p className="form-helper">
-            {pending
-              ? "We’ll email the invitation when the booking is confirmed."
-              : "We hold this time for up to five minutes while you enter your details."}
-          </p>
+          {!schedulePreview && (
+            <p className="form-helper">
+              {pending
+                ? "Your booking is still being checked."
+                : activeHold?.manual
+                  ? "We hold this time for up to five minutes. Your host will send the invitation after you book."
+                  : "We hold this time for up to five minutes while you enter your details."}
+            </p>
+          )}
         </div>
       ) : (
         <>
@@ -423,9 +460,9 @@ export default function GoogleCalendarSlots({
                   value={email}
                   checked={host === email}
                   onChange={() => {
-                    setHost(email);
                     void clearHold();
                     setError("");
+                    setPreferredHost(email);
                   }}
                 />
                 <span className="demo-presenter-avatar" aria-hidden="true">
@@ -454,127 +491,86 @@ export default function GoogleCalendarSlots({
             </div>
           )}
           <div className="calendar-booking-layout">
-            <section className="calendar-month" aria-label="Choose a date">
-              <div className="calendar-month-heading">
-                <strong>{monthLabel(month)}</strong>
-                <div>
-                  <button
-                    className="calendar-month-nav"
-                    aria-label="Previous month"
-                    disabled={reservingTime || month <= firstMonth}
-                    onClick={() => setMonth((value) => monthOffset(value, -1))}
-                  >
-                    <Icon name="right" size={15} />
-                  </button>
-                  <button
-                    className="calendar-month-nav next"
-                    aria-label="Next month"
-                    disabled={reservingTime || month >= lastMonth}
-                    onClick={() => setMonth((value) => monthOffset(value, 1))}
-                  >
-                    <Icon name="right" size={15} />
-                  </button>
-                </div>
-              </div>
-              <div className="calendar-weekdays" aria-hidden="true">
-                {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
-                  <span key={day}>{day}</span>
-                ))}
-              </div>
-              <div className="calendar-days">
-                {days.map((value, index) => {
-                  if (!value) return <span key={`empty-${index}`} />;
-                  const weekday = new Date(`${value}T12:00:00Z`).getUTCDay();
-                  const enabled =
-                    value >= today &&
-                    value <= maxDate &&
-                    config.bookingRules.weekdays.includes(weekday);
-                  return (
-                    <button
-                      key={value}
-                      className="calendar-day"
-                      aria-label={new Intl.DateTimeFormat("en-IN", {
-                        dateStyle: "full",
-                        timeZone: "UTC",
-                      }).format(new Date(`${value}T12:00:00Z`))}
-                      aria-pressed={value === date}
-                      disabled={!enabled || reservingTime}
-                      onClick={() => {
-                        if (value !== date) {
-                          void clearHold();
-                          resetAvailability();
-                          setDate(value);
-                        }
-                      }}
-                    >
-                      {Number(value.slice(-2))}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="calendar-timezone">
-                <Icon name="clock" size={14} />
-                Times shown in India Standard Time
-              </p>
-            </section>
+            <BookingDatePicker
+              date={date}
+              month={month}
+              minMonth={firstMonth}
+              maxMonth={lastMonth}
+              disabled={reservingTime}
+              isDayDisabled={(value) => {
+                const weekday = new Date(`${value}T12:00:00Z`).getUTCDay();
+                return (
+                  value < today ||
+                  value > maxDate ||
+                  !config.bookingRules.weekdays.includes(weekday)
+                );
+              }}
+              onMonthChange={setMonth}
+              onDateChange={(value) => {
+                if (value !== date) {
+                  void clearHold();
+                  resetAvailability();
+                  setDate(value);
+                }
+              }}
+            />
             <section
               className="calendar-times"
               role="group"
               aria-label="Available appointment times"
             >
-              <h4>
+              <h4>Times with {selectedHostName}</h4>
+              <p className="calendar-times-date">
                 {new Intl.DateTimeFormat("en-IN", {
                   weekday: "long",
                   day: "numeric",
                   month: "long",
                   timeZone: "UTC",
                 }).format(new Date(`${date}T12:00:00Z`))}
-              </h4>
-              {loading ? (
-                <p className="calendar-empty" role="status">
+              </p>
+              {schedulePreview && (
+                <p className="calendar-times-note">
+                  Local preview. Select a sample time to open the details form.
+                </p>
+              )}
+              {reservingTime && (
+                <p className="calendar-times-note" role="status">
+                  Holding your time…
+                </p>
+              )}
+              {checkingTimes ? (
+                <p className="calendar-times-note" role="status">
                   Checking live availability…
                 </p>
-              ) : availabilityFailed ? (
-                <div className="calendar-empty">
-                  <p role="status">We can’t check demo times right now.</p>
-                  <button className="text-button" onClick={refreshAvailability}>
-                    Check availability again
-                    <Icon name="right" size={15} />
-                  </button>
-                  <button className="text-button" onClick={onPlanEnquiry}>
-                    Ask about CRM plans
-                    <Icon name="right" size={15} />
-                  </button>
-                </div>
-              ) : hostSlots.length ? (
-                <>
-                  {reservingTime && <p role="status">Holding your time…</p>}
-                  <div className="calendar-slots" role="group">
-                    {hostSlots.map((slot) => (
+              ) : hasAvailableTimes ? (
+                <div
+                  className="calendar-slots"
+                  role="group"
+                  aria-label="Time slots"
+                >
+                  {workingTimes.map((startAt) => {
+                    const available = availableTimes.has(startAt);
+                    return (
                       <button
-                        key={`${slot.startAt}:${slot.presenter}`}
+                        key={startAt}
+                        type="button"
                         className="calendar-slot"
-                        disabled={reservingTime}
-                        onClick={() => void reserve(slot)}
+                        disabled={!available || reservingTime}
+                        onClick={() =>
+                          void reserve({ startAt, presenter: host })
+                        }
                       >
-                        <strong>{timeLabel(slot.startAt)}</strong>
-                        <span>
-                          with {googleCalendarHostName(slot.presenter)}
-                        </span>
+                        <strong>
+                          {timeRange(startAt, config.bookingDuration)}
+                        </strong>
+                        <span>{available ? "Available" : "Unavailable"}</span>
                       </button>
-                    ))}
-                  </div>
-                </>
+                    );
+                  })}
+                </div>
               ) : (
                 <div className="calendar-empty">
-                  <p role="status">
-                    No available times for {googleCalendarHostName(host)} on
-                    this date. Choose another day or host.
-                  </p>
-                  <button className="text-button" onClick={refreshAvailability}>
-                    Refresh available times
-                    <Icon name="right" size={15} />
-                  </button>
+                  <p role="status">Unavailable</p>
                 </div>
               )}
             </section>

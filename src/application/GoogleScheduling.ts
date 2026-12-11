@@ -1,12 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-import type { PrismaClient, CalendarReservation, Prisma } from "@prisma/client";
+import type {
+  Booking,
+  PrismaClient,
+  CalendarReservation,
+  Prisma,
+} from "@prisma/client";
 import { AppError } from "./CreateOrUpdateLead";
 import {
   candidateSlots,
   indiaDate,
+  indiaDayRange,
   isFree,
   BOOKING_TIMEZONE,
+  type BusyPeriod,
   type SchedulingRules,
 } from "@/domain/scheduling";
 import {
@@ -16,35 +23,60 @@ import {
   type GoogleCalendar,
   type GoogleEvent,
 } from "@/infrastructure/google/calendar";
-import { hash } from "@/lib/security";
+import { hash, safeMeetingUrl } from "@/lib/security";
 import { logger } from "@/infrastructure/logger";
 
 const holdDuration = 5 * 60_000;
+const dailyDemoLimit = 6;
 const slotTaken =
   "That time was just taken. Please choose another available slot.";
 const holdExpired = "Your time hold expired. Please choose an available time.";
+// The Google event IDs are hexadecimal. Keep manual holds in their own namespace.
+const manualPrefix = "manual-";
+
+type HostAvailability = {
+  email: string;
+  busy: BusyPeriod[];
+  provider: "manual" | "google";
+};
+
+function manualAvailability(email: string): HostAvailability {
+  return { email, busy: [], provider: "manual" };
+}
+
+function reservationProvider(eventId: string) {
+  return eventId.startsWith(manualPrefix) ? "manual" : "google";
+}
+
+function newEventId(provider: "manual" | "google") {
+  const id = hash(randomUUID());
+  return provider === "manual" ? `${manualPrefix}${id}` : id;
+}
+
+function bookingPayload(booking: Pick<Booking, "rawPayload">) {
+  const { rawPayload } = booking;
+  return rawPayload &&
+    typeof rawPayload === "object" &&
+    !Array.isArray(rawPayload)
+    ? rawPayload
+    : {};
+}
 
 export class GoogleScheduling {
   constructor(
     private db: PrismaClient,
-    private google: GoogleCalendar,
+    private google: GoogleCalendar | null,
     private rules: SchedulingRules,
     private hosts: string[],
   ) {}
-  private async connections(email?: string) {
-    const connections = await this.db.googleCalendarConnection.findMany({
+  private connections(email?: string) {
+    return this.db.googleCalendarConnection.findMany({
       where: {
         email: {
           in: email ? this.hosts.filter((host) => host === email) : this.hosts,
         },
       },
     });
-    if (!connections.length)
-      throw new AppError(
-        503,
-        "We can’t check demo times right now. Please try again later.",
-      );
-    return connections;
   }
   private activeReservations(): Prisma.CalendarReservationWhereInput {
     return {
@@ -58,7 +90,7 @@ export class GoogleScheduling {
     action: (tx: Prisma.TransactionClient) => Promise<T>,
   ) {
     return this.db.$transaction(async (tx) => {
-      // Use one lock for holds and bookings, including overlapping starts.
+      // Serialize checks for overlapping slots and per-host daily capacity.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('bizgenix-google-scheduling'))`;
       return action(tx);
     });
@@ -70,20 +102,29 @@ export class GoogleScheduling {
       endAt: { gt: new Date(startAt.getTime() - buffer) },
     };
   }
-  private async assertSlotFree(
+  private async assertSlotAvailable(
     tx: Prisma.TransactionClient,
     presenter: string,
     startAt: Date,
     endAt: Date,
     holdId?: string,
   ) {
+    const active = {
+      ...this.activeReservations(),
+      ...(holdId ? { id: { not: holdId } } : {}),
+    };
+    const { start, end } = indiaDayRange(indiaDate(startAt));
+    const count = await tx.calendarReservation.count({
+      where: { ...active, presenter, startAt: { gte: start, lt: end } },
+    });
+    if (count >= dailyDemoLimit)
+      throw new AppError(
+        409,
+        "This host is fully booked for the day. Please choose another host or date.",
+        "DEMO_HOST_DAY_FULL",
+      );
     const conflict = await tx.calendarReservation.findFirst({
-      where: {
-        ...this.activeReservations(),
-        ...this.overlapping(startAt, endAt),
-        presenter,
-        ...(holdId ? { id: { not: holdId } } : {}),
-      },
+      where: { ...active, ...this.overlapping(startAt, endAt), presenter },
       select: { id: true },
     });
     if (conflict) throw new AppError(409, slotTaken);
@@ -94,15 +135,17 @@ export class GoogleScheduling {
     if (!candidateSlots(indiaDate(new Date(start)), this.rules).includes(start))
       throw new AppError(422, "Please choose an available appointment time.");
   }
-  private async checkGoogleAvailability(start: string, presenter: string) {
+  private async checkSlotAvailability(start: string, presenter: string) {
     const hosts = await this.hostAvailability(
       indiaDate(new Date(start)),
       presenter,
     );
     const host = hosts.find((candidate) => candidate.email === presenter);
-    if (!host) throw new AppError(409, "That host is no longer available.");
+    if (!host)
+      throw new AppError(503, "We can’t check this host’s calendar right now.");
     if (!isFree(start, host.busy, this.rules))
       throw new AppError(409, slotTaken);
+    return host.provider;
   }
   private selectionExpiry(
     hold: CalendarReservation | null,
@@ -125,21 +168,27 @@ export class GoogleScheduling {
       where: { id },
     });
     if (existing)
-      return { expiresAt: this.selectionExpiry(existing, start, presenter) };
+      return {
+        expiresAt: this.selectionExpiry(existing, start, presenter),
+        provider: reservationProvider(existing.eventId),
+      };
     this.assertCandidate(start, presenter);
-    await this.checkGoogleAvailability(start, presenter);
+    const provider = await this.checkSlotAvailability(start, presenter);
     return this.withSlotLock(async (tx) => {
       const existing = await tx.calendarReservation.findUnique({
         where: { id },
       });
       if (existing)
-        return { expiresAt: this.selectionExpiry(existing, start, presenter) };
+        return {
+          expiresAt: this.selectionExpiry(existing, start, presenter),
+          provider: reservationProvider(existing.eventId),
+        };
       this.assertCandidate(start, presenter);
       const startAt = new Date(start);
       const endAt = new Date(
         startAt.getTime() + this.rules.durationMinutes * 60_000,
       );
-      await this.assertSlotFree(tx, presenter, startAt, endAt);
+      await this.assertSlotAvailable(tx, presenter, startAt, endAt);
       const expiresAt = new Date(
         Math.min(Date.now() + holdDuration, startAt.getTime()),
       );
@@ -148,14 +197,14 @@ export class GoogleScheduling {
           id,
           requestKey: id,
           presenter,
-          eventId: hash(randomUUID()),
+          eventId: newEventId(provider),
           startAt,
           endAt,
           status: "HELD",
           holdExpiresAt: expiresAt,
         },
       });
-      return { expiresAt };
+      return { expiresAt, provider };
     });
   }
   async releaseSlot(holdToken: string) {
@@ -166,15 +215,23 @@ export class GoogleScheduling {
   }
   private async hostAvailability(date: string, email?: string) {
     const connections = await this.connections(email);
-    const start = new Date(`${date}T00:00:00+05:30`);
-    const end = new Date(start.getTime() + 86400000);
+    const requested = email ? [email] : this.hosts;
+    const manual = requested
+      .filter(
+        (host) => !connections.some((connection) => connection.email === host),
+      )
+      .map(manualAvailability);
+    const google = this.google;
+    if (!google) return manual;
+    const { start, end } = indiaDayRange(date);
     const pad = this.rules.bufferMinutes * 60000;
     const checks = await Promise.allSettled(
       connections.map(async (host) => {
-        const token = await this.google.accessToken(host.encryptedRefreshToken);
+        const token = await google.accessToken(host.encryptedRefreshToken);
         return {
           email: host.email,
-          busy: await this.google.busy(
+          provider: "google" as const,
+          busy: await google.busy(
             token,
             host.email,
             new Date(start.getTime() - pad).toISOString(),
@@ -183,7 +240,7 @@ export class GoogleScheduling {
         };
       }),
     );
-    const available = checks.flatMap((check, index) => {
+    const connected = checks.flatMap<HostAvailability>((check, index) => {
       if (check.status === "fulfilled") return [check.value];
       logger.warn(
         {
@@ -193,41 +250,64 @@ export class GoogleScheduling {
               : "GOOGLE_CALENDAR_HOST_CHECK_FAILED",
           hostIndex: this.hosts.indexOf(connections[index].email) + 1,
         },
-        "Host excluded from availability",
+        "Google Calendar check failed",
       );
+      if (
+        check.reason instanceof GoogleRefreshError &&
+        check.reason.code === "GOOGLE_REFRESH_RECONNECT"
+      )
+        return [manualAvailability(connections[index].email)];
       return [];
     });
-    if (!available.length)
+    return [...connected, ...manual];
+  }
+  async availability(
+    date: string,
+    presenter?: string,
+    excludeReservationId?: string,
+  ) {
+    if (presenter && !this.hosts.includes(presenter))
+      throw new AppError(422, "Please choose an available host.");
+    const candidates = candidateSlots(date, this.rules);
+    if (!candidates.length)
+      return { slots: [], unavailableHosts: [], manualHosts: [] };
+    const { start, end } = indiaDayRange(date);
+    const reservations = await this.db.calendarReservation.findMany({
+      where: {
+        ...this.activeReservations(),
+        ...this.overlapping(start, end),
+        ...(presenter ? { presenter } : {}),
+        ...(excludeReservationId ? { id: { not: excludeReservationId } } : {}),
+      },
+      select: { presenter: true, startAt: true, endAt: true },
+    });
+    const hosts = await this.hostAvailability(date, presenter);
+    if (!hosts.length)
       throw new AppError(
         503,
         "We can’t check demo times right now. Please try again later.",
       );
-    return available;
-  }
-  async availability(date: string) {
-    const candidates = candidateSlots(date, this.rules);
-    if (!candidates.length) return [];
-    const hosts = await this.hostAvailability(date);
-    const start = new Date(`${date}T00:00:00+05:30`);
-    const end = new Date(start.getTime() + 86400000);
-    const holds = await this.db.calendarReservation.findMany({
-      where: {
-        ...this.activeReservations(),
-        ...this.overlapping(start, end),
-      },
-    });
-    return hosts
+    const unavailableHosts = (presenter ? [presenter] : this.hosts).filter(
+      (email) => !hosts.some((host) => host.email === email),
+    );
+    const slots = hosts
       .flatMap((host) => {
-        const hostHolds = holds
-          .filter((reservation) => reservation.presenter === host.email)
-          .map((reservation) => ({
-            start: reservation.startAt.toISOString(),
-            end: reservation.endAt.toISOString(),
-          }));
+        const hostReservations = reservations.filter(
+          (reservation) => reservation.presenter === host.email,
+        );
+        const dayCount = hostReservations.filter(
+          ({ startAt }) => startAt >= start && startAt < end,
+        ).length;
+        if (dayCount >= dailyDemoLimit) return [];
+        const busy = [
+          ...host.busy,
+          ...hostReservations.map(({ startAt, endAt }) => ({
+            start: startAt.toISOString(),
+            end: endAt.toISOString(),
+          })),
+        ];
         return candidates
-          .filter((slot) =>
-            isFree(slot, [...host.busy, ...hostHolds], this.rules),
-          )
+          .filter((slot) => isFree(slot, busy, this.rules))
           .map((startAt) => ({ startAt, presenter: host.email }));
       })
       .sort(
@@ -235,7 +315,229 @@ export class GoogleScheduling {
           Date.parse(a.startAt) - Date.parse(b.startAt) ||
           a.presenter.localeCompare(b.presenter),
       );
+    const manualHosts = hosts
+      .filter(({ provider }) => provider === "manual")
+      .map(({ email }) => email);
+    return { slots, unavailableHosts, manualHosts };
   }
+
+  async adminCalendar(
+    date: string,
+    month: string,
+    presenter: string,
+    editingUid?: string,
+  ) {
+    if (!this.hosts.includes(presenter))
+      throw new AppError(422, "Please choose a demo host.");
+    const { start, end } = indiaDayRange(date);
+    const monthStart = indiaDayRange(`${month}-01`).start;
+    const [year, monthNumber] = month.split("-").map(Number);
+    const nextMonth = new Date(Date.UTC(year, monthNumber, 1))
+      .toISOString()
+      .slice(0, 10);
+    const monthEnd = indiaDayRange(nextMonth).start;
+    const editing = editingUid
+      ? await this.editableBooking(this.db, editingUid)
+      : null;
+    const excluded = editing
+      ? await this.db.calendarReservation.findUnique({
+          where: { eventId: editing.calBookingUid.slice("manual:".length) },
+          select: { id: true },
+        })
+      : null;
+    const schedule = { presenter, provider: { in: ["google", "manual"] } };
+    const [bookings, monthBookings, availability] = await Promise.all([
+      this.db.booking.findMany({
+        where: { ...schedule, startAt: { gte: start, lt: end } },
+        orderBy: { startAt: "asc" },
+        select: {
+          calBookingUid: true,
+          provider: true,
+          status: true,
+          startAt: true,
+          endAt: true,
+          updatedAt: true,
+          rawPayload: true,
+          lead: {
+            select: {
+              fullName: true,
+              companyName: true,
+              email: true,
+              interestedIn: true,
+            },
+          },
+        },
+      }),
+      this.db.booking.findMany({
+        where: {
+          ...schedule,
+          startAt: { gte: monthStart, lt: monthEnd },
+          status: { in: ["CONFIRMED", "RESCHEDULED"] },
+        },
+        select: { startAt: true },
+      }),
+      this.availability(date, presenter, excluded?.id).catch(
+        (error: unknown) => {
+          if (error instanceof AppError && error.status === 503) return null;
+          throw error;
+        },
+      ),
+    ]);
+    const now = Date.now();
+    return {
+      slots: availability?.slots ?? [],
+      calendarCheckFailed: availability === null,
+      bookedDates: [
+        ...new Set(monthBookings.map(({ startAt }) => indiaDate(startAt))),
+      ],
+      bookings: bookings.map(
+        ({
+          rawPayload,
+          calBookingUid,
+          startAt,
+          endAt,
+          updatedAt,
+          ...booking
+        }) => {
+          const payload = bookingPayload({ rawPayload });
+          return {
+            ...booking,
+            uid: calBookingUid,
+            startAt: startAt.toISOString(),
+            endAt: endAt.toISOString(),
+            updatedAt: updatedAt.toISOString(),
+            canManage:
+              booking.provider === "manual" &&
+              startAt.getTime() > now &&
+              ["CONFIRMED", "RESCHEDULED"].includes(booking.status),
+            invitationSent: typeof payload.invitationSentAt === "string",
+            calendarUrl:
+              booking.provider === "google" &&
+              typeof payload.htmlLink === "string"
+                ? safeMeetingUrl(payload.htmlLink)
+                : undefined,
+          };
+        },
+      ),
+    };
+  }
+
+  private async editableBooking(
+    db: Prisma.TransactionClient,
+    uid: string,
+    updatedAt?: string,
+  ) {
+    const booking = await db.booking.findUnique({
+      where: { calBookingUid: uid },
+    });
+    if (!booking || booking.provider !== "manual")
+      throw new AppError(404, "Manual booking not found.");
+    if (
+      booking.startAt.getTime() <= Date.now() ||
+      !["CONFIRMED", "RESCHEDULED"].includes(booking.status)
+    )
+      throw new AppError(409, "Only upcoming manual bookings can be changed.");
+    if (updatedAt && booking.updatedAt.toISOString() !== updatedAt)
+      throw new AppError(
+        409,
+        "This booking changed. Refresh the calendar and try again.",
+      );
+    return booking;
+  }
+
+  async markInvitationSent(uid: string, updatedAt: string) {
+    await this.withSlotLock(async (tx) => {
+      const booking = await this.editableBooking(tx, uid, updatedAt);
+      const payload = bookingPayload(booking);
+      if (payload.invitationSentAt) return;
+      await tx.booking.update({
+        where: { id: booking.id },
+        data: {
+          rawPayload: {
+            ...payload,
+            invitationSentAt: new Date().toISOString(),
+          },
+        },
+      });
+    });
+  }
+
+  async rescheduleManual(
+    uid: string,
+    updatedAt: string,
+    presenter: string,
+    start: string,
+  ) {
+    const original = await this.editableBooking(this.db, uid, updatedAt);
+    if (
+      original.presenter === presenter &&
+      original.startAt.toISOString() === start
+    )
+      throw new AppError(422, "Choose a different appointment time or host.");
+    this.assertCandidate(start, presenter);
+    await this.checkSlotAvailability(start, presenter);
+    await this.withSlotLock(async (tx) => {
+      const booking = await this.editableBooking(tx, uid, updatedAt);
+      const reservation = await tx.calendarReservation.findUnique({
+        where: { eventId: uid.slice("manual:".length) },
+      });
+      if (!reservation || reservation.status !== "CONFIRMED")
+        throw new AppError(
+          409,
+          "This booking does not have an active reservation.",
+        );
+      this.assertCandidate(start, presenter);
+      const startAt = new Date(start);
+      const endAt = new Date(
+        startAt.getTime() + this.rules.durationMinutes * 60_000,
+      );
+      await this.assertSlotAvailable(
+        tx,
+        presenter,
+        startAt,
+        endAt,
+        reservation.id,
+      );
+      const eventAt = new Date();
+      await tx.calendarReservation.update({
+        where: { id: reservation.id },
+        data: { presenter, startAt, endAt },
+      });
+      await tx.booking.update({
+        where: { id: booking.id },
+        data: {
+          status: "RESCHEDULED",
+          presenter,
+          startAt,
+          endAt,
+          eventAt,
+          rawPayload: {},
+        },
+      });
+      if (booking.leadId) {
+        await tx.lead.update({
+          where: { id: booking.leadId },
+          data: { assignedOwner: presenter },
+        });
+        await tx.outboxJob.createMany({
+          data: ["CRM_UPDATE_BOOKING", "NOTIFY_TEAM", "NOTIFY_GUEST"].map(
+            (type) => ({
+              type,
+              payload: {
+                leadId: booking.leadId,
+                bookingUid: uid,
+                ...(type === "NOTIFY_GUEST"
+                  ? { bookingEventAt: eventAt.toISOString() }
+                  : {}),
+              },
+              idempotencyKey: `${type}:${uid}:reschedule:${eventAt.toISOString()}`,
+            }),
+          ),
+        });
+      }
+    });
+  }
+
   async reconcilePending() {
     await this.withSlotLock((tx) =>
       tx.calendarReservation.deleteMany({
@@ -296,9 +598,10 @@ export class GoogleScheduling {
     // Recover an earlier successful/ambiguous insert before checking availability again.
     if (!reservation || reservation.status === "FAILED") {
       const holdId = holdToken ? hash(`google-hold:${holdToken}`) : undefined;
+      let provider: "manual" | "google" = "google";
       if (!holdId) {
         this.assertCandidate(start, presenter);
-        await this.checkGoogleAvailability(start, presenter);
+        provider = await this.checkSlotAvailability(start, presenter);
       }
       reservation = await this.withSlotLock(async (tx) => {
         const existing = await tx.calendarReservation.findUnique({
@@ -342,7 +645,7 @@ export class GoogleScheduling {
         const endAt =
           hold?.endAt ??
           new Date(startAt.getTime() + this.rules.durationMinutes * 60_000);
-        await this.assertSlotFree(tx, presenter, startAt, endAt, hold?.id);
+        await this.assertSlotAvailable(tx, presenter, startAt, endAt, hold?.id);
         if (existing)
           await tx.calendarReservation.delete({ where: { id: existing.id } });
         if (hold) {
@@ -363,7 +666,7 @@ export class GoogleScheduling {
             requestKey,
             leadId,
             presenter,
-            eventId: hash(randomUUID()),
+            eventId: newEventId(provider),
             startAt,
             endAt,
           },
@@ -433,31 +736,50 @@ export class GoogleScheduling {
       marketingConsent: boolean;
     },
   ) {
+    if (reservationProvider(reservation.eventId) === "manual") {
+      if (reservation.status === "PENDING") {
+        try {
+          if (reservation.startAt.getTime() <= Date.now())
+            throw new AppError(409, slotTaken);
+          // A host can connect Google after the visitor starts a manual hold.
+          await this.checkSlotAvailability(
+            reservation.startAt.toISOString(),
+            reservation.presenter,
+          );
+        } catch (error) {
+          if (error instanceof AppError && error.status === 409) {
+            await this.db.calendarReservation.update({
+              where: { id: reservation.id },
+              data: { status: "FAILED" },
+            });
+          }
+          throw error;
+        }
+      }
+      return this.persist(reservation, null, lead);
+    }
+    const google = this.google;
     const connections = await this.connections(reservation.presenter);
     const connection = connections.find(
       (c) => c.email === reservation.presenter,
     );
-    if (!connection)
+    if (!connection || !google)
       throw new AppError(
         503,
         "The assigned calendar needs attention. Please try again later.",
       );
     const host = {
       email: connection.email,
-      token: await this.google.accessToken(connection.encryptedRefreshToken),
+      token: await google.accessToken(connection.encryptedRefreshToken),
     };
-    let event = await this.google.event(
-      host.token,
-      host.email,
-      reservation.eventId,
-    );
+    let event = await google.event(host.token, host.email, reservation.eventId);
     if (!event) {
       if (reservation.status === "CONFIRMED")
         throw new AppError(
           409,
           "This appointment has changed. Please contact the organizer.",
         );
-      const busy = await this.google.busy(
+      const busy = await google.busy(
         host.token,
         host.email,
         new Date(
@@ -486,18 +808,16 @@ export class GoogleScheduling {
         );
       }
       try {
-        event = await this.google.create(host.token, host.email, {
+        event = await google.create(host.token, host.email, {
           eventId: reservation.eventId,
           leadId: lead.id,
-          fullName: lead.fullName,
-          email: lead.email,
           topic: lead.interestedIn,
           start: reservation.startAt.toISOString(),
           end: reservation.endAt.toISOString(),
         });
       } catch (error) {
         if (error instanceof GoogleApiError && error.status === 409)
-          event = await this.google.event(
+          event = await google.event(
             host.token,
             host.email,
             reservation.eventId,
@@ -521,19 +841,17 @@ export class GoogleScheduling {
         }
       }
     }
-    if (
-      event?.status === "confirmed" &&
-      event.extendedProperties?.private?.inviteWithMeet === "true" &&
-      reservation.status !== "CONFIRMED" &&
-      !googleMeetingUrl(event) &&
-      event.conferenceData?.createRequest?.status?.statusCode !== "failure"
-    ) {
-      await delay(750);
-      event = await this.google.event(
-        host.token,
-        host.email,
-        reservation.eventId,
-      );
+    for (const waitMs of [750, 1500]) {
+      if (
+        event?.status !== "confirmed" ||
+        event.extendedProperties?.private?.inviteWithMeet !== "true" ||
+        reservation.status === "CONFIRMED" ||
+        googleMeetingUrl(event) ||
+        event.conferenceData?.createRequest?.status?.statusCode === "failure"
+      )
+        break;
+      await delay(waitMs);
+      event = await google.event(host.token, host.email, reservation.eventId);
     }
     if (event?.status === "cancelled") {
       await this.db.calendarReservation.update({
@@ -577,7 +895,7 @@ export class GoogleScheduling {
           ({ email }) => email?.toLowerCase() === lead.email.toLowerCase(),
         )
       )
-        await this.google.inviteGuest(host.token, host.email, event, {
+        await google.inviteGuest(host.token, host.email, event, {
           email: lead.email,
           displayName: lead.fullName,
         });
@@ -586,10 +904,11 @@ export class GoogleScheduling {
   }
   private async persist(
     reservation: CalendarReservation,
-    event: GoogleEvent,
+    event: GoogleEvent | null,
     lead: { id: string; marketingConsent: boolean },
   ) {
-    const uid = `google:${event.id}`;
+    const provider = reservationProvider(reservation.eventId);
+    const uid = `${provider}:${event?.id ?? reservation.eventId}`;
     const booking = await this.db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${reservation.requestKey}))`;
       const existing = await tx.booking.findUnique({
@@ -599,17 +918,23 @@ export class GoogleScheduling {
       const now = new Date();
       const booking = await tx.booking.create({
         data: {
-          provider: "google",
+          provider,
           calBookingUid: uid,
           leadId: lead.id,
           status: "CONFIRMED",
-          startAt: new Date(event.start!.dateTime!),
-          endAt: new Date(event.end!.dateTime!),
+          startAt: event?.start?.dateTime
+            ? new Date(event.start.dateTime)
+            : reservation.startAt,
+          endAt: event?.end?.dateTime
+            ? new Date(event.end.dateTime)
+            : reservation.endAt,
           timezone: BOOKING_TIMEZONE,
           presenter: reservation.presenter,
-          meetingUrl: googleMeetingUrl(event),
+          meetingUrl: event ? googleMeetingUrl(event) : undefined,
           eventAt: now,
-          rawPayload: { id: event.id, htmlLink: event.htmlLink || "" },
+          rawPayload: event
+            ? { id: event.id, htmlLink: event.htmlLink || "" }
+            : {},
         },
       });
       await tx.calendarReservation.update({
@@ -627,6 +952,7 @@ export class GoogleScheduling {
       for (const type of [
         "CRM_UPDATE_BOOKING",
         "NOTIFY_TEAM",
+        "NOTIFY_GUEST",
         ...(lead.marketingConsent ? ["META_CAPI"] : []),
       ])
         await tx.outboxJob.upsert({
@@ -636,6 +962,9 @@ export class GoogleScheduling {
             payload: {
               leadId: lead.id,
               bookingUid: uid,
+              ...(type === "NOTIFY_GUEST"
+                ? { bookingEventAt: booking.eventAt.toISOString() }
+                : {}),
               ...(type === "META_CAPI" ? { conversion: true } : {}),
             },
             idempotencyKey: `${type}:${uid}`,
@@ -646,6 +975,7 @@ export class GoogleScheduling {
     });
     return {
       status: booking.status,
+      provider: booking.provider,
       uid: booking.calBookingUid,
       startAt: booking.startAt.toISOString(),
       timezone: booking.timezone,

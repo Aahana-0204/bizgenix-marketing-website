@@ -32,6 +32,7 @@ export type ConfirmedBooking = {
   timezone: string;
   presenter?: string;
   meetingUrl?: string;
+  provider?: "google" | "manual";
   uid: string;
 };
 export default function BookingModal({
@@ -93,9 +94,15 @@ export default function BookingModal({
           <p>
             {googleBooking
               ? booking.presenter
-                ? `Your meeting with ${googleCalendarHostName(booking.presenter)} is confirmed. Google Calendar sends an invitation to your email.`
-                : "Your appointment is confirmed. Google Calendar sends an invitation to your email."
+                ? `Your meeting with ${googleCalendarHostName(booking.presenter)} is confirmed.`
+                : "Your appointment is confirmed."
               : `Your meeting with ${presenter?.name} is confirmed. Check your email for the Cal.com invitation and links to make changes.`}
+            {googleBooking &&
+              (booking.provider === "manual"
+                ? " Your host will send the meeting invitation separately."
+                : booking.meetingUrl
+                  ? " Check your email for the Google Calendar invitation and Meet link."
+                  : " Check your email for the Google Calendar invitation.")}
           </p>
           <div className="meeting-detail">
             <CalendarDays size={19} aria-hidden="true" />
@@ -130,7 +137,6 @@ export default function BookingModal({
         <GoogleCalendarSlots
           config={config}
           step={step}
-          onPlanEnquiry={onPlanEnquiry}
           onConfirmed={(confirmed) => {
             setStep(3);
             setBooking(confirmed);

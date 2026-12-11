@@ -7,6 +7,7 @@ import { decryptRefreshToken } from "./security";
 const eventSchema = z.object({
   id: z.string(),
   status: z.string(),
+  description: z.string().optional(),
   start: z.object({ dateTime: z.string().optional() }).optional(),
   end: z.object({ dateTime: z.string().optional() }).optional(),
   hangoutLink: z.string().optional(),
@@ -62,7 +63,6 @@ export class GoogleCalendar {
       clientId: string;
       clientSecret: string;
       tokenKey: string;
-      createMeet?: boolean;
     },
     private http: typeof fetch = fetch,
   ) {}
@@ -174,18 +174,15 @@ export class GoogleCalendar {
     data: {
       eventId: string;
       leadId: string;
-      fullName: string;
-      email: string;
       topic?: string | null;
       start: string;
       end: string;
     },
   ) {
     const topic = data.topic || "AI CRM";
-    const createMeet = this.config.createMeet === true;
     const event = await this.request(
       token,
-      `calendars/${encodeURIComponent(calendarId)}/events?sendUpdates=${createMeet ? "none" : "all"}&conferenceDataVersion=1`,
+      `calendars/${encodeURIComponent(calendarId)}/events?sendUpdates=none&conferenceDataVersion=1`,
       {
         method: "POST",
         body: JSON.stringify({
@@ -194,18 +191,12 @@ export class GoogleCalendar {
           description: `Demo topic: ${topic}\nTo change this appointment, contact the organizer through this calendar invitation.`,
           start: { dateTime: data.start, timeZone: "Asia/Kolkata" },
           end: { dateTime: data.end, timeZone: "Asia/Kolkata" },
-          ...(createMeet
-            ? {
-                conferenceData: {
-                  createRequest: {
-                    requestId: data.eventId,
-                    conferenceSolutionKey: { type: "hangoutsMeet" },
-                  },
-                },
-              }
-            : {
-                attendees: [{ email: data.email, displayName: data.fullName }],
-              }),
+          conferenceData: {
+            createRequest: {
+              requestId: data.eventId,
+              conferenceSolutionKey: { type: "hangoutsMeet" },
+            },
+          },
           transparency: "opaque",
           guestsCanModify: false,
           guestsCanInviteOthers: false,
@@ -213,7 +204,7 @@ export class GoogleCalendar {
             private: {
               leadId: data.leadId,
               source: "bizgenix-website",
-              ...(createMeet ? { inviteWithMeet: "true" } : {}),
+              inviteWithMeet: "true",
             },
           },
         }),
@@ -228,12 +219,21 @@ export class GoogleCalendar {
     event: GoogleEvent,
     guest: { email: string; displayName: string },
   ) {
+    const meetingUrl = googleMeetingUrl(event);
+    if (!meetingUrl)
+      throw new AppError(503, "Google is still creating your meeting link.");
+    const description = event.description?.includes(meetingUrl)
+      ? event.description
+      : [event.description, `Join with Google Meet\n${meetingUrl}`]
+          .filter(Boolean)
+          .join("\n\n");
     await this.request(
       token,
       `calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(event.id)}?sendUpdates=all&conferenceDataVersion=1`,
       {
         method: "PATCH",
         body: JSON.stringify({
+          description,
           attendees: [...(event.attendees || []), guest],
         }),
       },

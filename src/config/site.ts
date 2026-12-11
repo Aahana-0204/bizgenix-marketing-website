@@ -50,5 +50,9 @@ export const site = {
         : null,
   dashboard: existsSync(join(process.cwd(), "public/product/dashboard.webp")),
   preview: !env.DATABASE_URL,
+  localSchedulePreview:
+    process.env.NODE_ENV === "development" &&
+    !env.DATABASE_URL &&
+    env.SCHEDULING_PROVIDER === "google",
 };
 export type PublicSite = typeof site;

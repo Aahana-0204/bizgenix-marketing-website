@@ -288,7 +288,7 @@ export const formContent = {
   bookingTitle: "Choose a time that works for you.",
   planTitle: "Find the right fit for your team.",
   bookingSubtitle:
-    "See live availability for Khushi and Pranesh. Pick a time first, then share a few details to confirm your walkthrough.",
+    "Choose a host and an available time, then share a few details to confirm your walkthrough.",
   planSubtitle:
     "Tell us a little about your team. We’ll share the approved plan details.",
   consent:

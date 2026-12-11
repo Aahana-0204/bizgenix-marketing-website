@@ -57,7 +57,7 @@ export async function handle(action: () => Promise<Response>) {
         422,
       );
     if (error instanceof AppError)
-      return json({ error: error.message }, error.status);
+      return json({ error: error.message, code: error.code }, error.status);
     reportFailure("REQUEST_FAILED");
     return json(
       { error: "We couldn’t complete that request. Please try again." },
