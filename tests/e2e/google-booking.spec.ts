@@ -55,7 +55,7 @@ async function selectFirstSlot(page: Page) {
     .getByRole("button")
     .first()
     .click();
-  await page.getByRole("button", { name: /Continue with Khushi/ }).click();
+  await page.getByRole("button", { name: /Continue with Engineer 1/ }).click();
 }
 
 test("guests choose a host slot before entering details and retry a taken slot", async ({
@@ -87,11 +87,28 @@ test("guests choose a host slot before entering details and retry a taken slot",
 
   await openCalendar(page);
   await expect(
-    page.getByRole("button", { name: /10:30 am with Khushi/i }),
+    page.getByRole("button", { name: /10:30 am with Engineer 1/i }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /11:00 am with Pranesh/i }),
+    page.getByRole("button", { name: /11:00 am with Engineer 2/i }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Engineer 1", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Engineer 2", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).not.toContainText(
+    "khushi@bizgenix.ai",
+  );
+  await page.getByRole("button", { name: /10:30 am with Engineer 1/i }).click();
+  await expect(
+    page.getByRole("button", { name: /10:30 am with Engineer 1/i }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({
+    path: test.info().outputPath("engineer-booking-picker.png"),
+    fullPage: true,
+  });
   const audit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -99,7 +116,7 @@ test("guests choose a host slot before entering details and retry a taken slot",
 
   await selectFirstSlot(page);
   await fillDetails(page);
-  await page.getByRole("button", { name: /Book with Khushi/ }).click();
+  await page.getByRole("button", { name: /Book with Engineer 1/ }).click();
   await expect(page.getByRole("alert")).toContainText("just taken");
   await expect(
     page.getByRole("region", { name: "Choose a date" }),
@@ -115,7 +132,7 @@ test("guests choose a host slot before entering details and retry a taken slot",
     page.getByRole("heading", { name: "You’re booked." }),
   ).toBeVisible();
   await expect(
-    page.getByText("Your meeting with Pranesh", { exact: false }),
+    page.getByText("Your meeting with Engineer 2", { exact: false }),
   ).toBeVisible();
   expect(requests).toHaveLength(2);
   expect(requests[0].presenter).toBe("khushi@bizgenix.ai");
@@ -159,7 +176,7 @@ test("an ambiguous calendar response locks and retries the same host and time", 
   await openCalendar(page);
   await selectFirstSlot(page);
   await fillDetails(page);
-  const submit = page.getByRole("button", { name: /Book with Khushi/ });
+  const submit = page.getByRole("button", { name: /Book with Engineer 1/ });
   await submit.scrollIntoViewIfNeeded();
   const position = (await submit.boundingBox())!;
   await page.mouse.dblclick(
@@ -209,14 +226,16 @@ test("unavailable calendars offer retry and the existing plan enquiry", async ({
     attempts++;
     return route.fulfill({
       status: 503,
-      json: { error: "A host calendar needs to be reconnected." },
+      json: {
+        code: "CALENDAR_NOT_CONNECTED",
+        error: "Reconnect the sales Google account.",
+      },
     });
   });
   await openCalendar(page);
   await expect(
-    page.getByText("We can’t check demo times right now."),
+    page.getByText("Reconnect the sales Google account.", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByText(/needs to be reconnected/)).toHaveCount(0);
   await page.getByRole("button", { name: "Check availability again" }).click();
   await expect.poll(() => attempts).toBe(2);
   await page.getByRole("button", { name: "Ask about CRM plans" }).click();

@@ -221,7 +221,7 @@ test("tour booking preserves campaign data and tracks only the confirmed convers
   expect(lead.ok()).toBe(true);
   expect(await lead.json()).toMatchObject({
     leadId: expect.any(String),
-    preview: true,
+    preview: false,
   });
   expect(lead.request().postDataJSON()).toMatchObject({
     attribution: {

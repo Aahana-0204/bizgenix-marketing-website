@@ -30,6 +30,7 @@ export type ConfirmedBooking = {
   startAt: string;
   timezone: string;
   presenter?: string;
+  hostName?: string;
   meetingUrl?: string;
   uid: string;
 };
@@ -92,7 +93,7 @@ export default function BookingModal({
           <p>
             {googleBooking
               ? booking.presenter
-                ? `Your meeting with ${hostName(booking.presenter)} is confirmed. Google Calendar sends an invitation to your email.`
+                ? `Your meeting with ${booking.hostName?.trim() || hostName(booking.presenter)} is confirmed. Google Calendar sends an invitation to your email.`
                 : "Your appointment is confirmed. Google Calendar sends an invitation to your email."
               : `Your meeting with ${presenter?.name} is confirmed. Check your email for the Cal.com invitation and links to make changes.`}
           </p>

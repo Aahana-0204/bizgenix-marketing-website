@@ -8,7 +8,12 @@ import { Icon } from "../ui/Icon";
 import { track } from "@/lib/tracking";
 import DetailsForm from "./DetailsForm";
 
-type Slot = { startAt: string; presenter: string };
+type Slot = {
+  startAt: string;
+  presenter: string;
+  endAt?: string;
+  hostName?: string;
+};
 
 function isSlot(value: unknown): value is Slot {
   return (
@@ -17,7 +22,12 @@ function isSlot(value: unknown): value is Slot {
     "startAt" in value &&
     typeof value.startAt === "string" &&
     "presenter" in value &&
-    typeof value.presenter === "string"
+    typeof value.presenter === "string" &&
+    (!("hostName" in value) || typeof value.hostName === "string") &&
+    (!("endAt" in value) ||
+      (typeof value.endAt === "string" &&
+        Number.isFinite(Date.parse(value.endAt)) &&
+        Date.parse(value.endAt) > Date.parse(value.startAt)))
   );
 }
 
@@ -31,11 +41,6 @@ function parseSlots(value: unknown): Slot[] {
   )
     throw new Error("We couldn’t read the available times. Please try again.");
   return value.slots;
-}
-
-function hostName(email: string) {
-  const name = email.split("@")[0].replace(/[._-]+/g, " ");
-  return name.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 const timeLabel = (value: string) =>
@@ -56,7 +61,8 @@ function monthLabel(value: string) {
 function calendarDays(month: string) {
   const [year, monthNumber] = month.split("-").map(Number);
   const count = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-  const offset = new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay();
+  const offset =
+    (new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay() + 6) % 7;
   return [
     ...Array.from({ length: offset }, () => ""),
     ...Array.from(
@@ -89,12 +95,24 @@ export default function GoogleCalendarSlots({
   );
   const [month, setMonth] = useState(() => date.slice(0, 7));
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [engineerLabels, setEngineerLabels] = useState<Record<string, string>>(
+    {},
+  );
+  const hostName = (slot: Slot) => engineerLabels[slot.presenter] || "Engineer";
+  const hostGroups = Array.from(
+    new Set(slots.map((slot) => slot.presenter)),
+  ).map((presenter) => ({
+    presenter,
+    name: hostName({ presenter, startAt: "" }),
+    slots: slots.filter((slot) => slot.presenter === presenter),
+  }));
   const [selected, setSelected] = useState<Slot | null>(null);
   const [lead, setLead] = useState<LeadResult | null>(null);
   const [step, setStep] = useState(1);
   const [detailsSubmitted, setDetailsSubmitted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [availabilityFailed, setAvailabilityFailed] = useState(false);
+  const [availabilityMessage, setAvailabilityMessage] = useState("");
   const [booking, setBooking] = useState(false);
   const confirming = useRef(false);
   const [error, setError] = useState("");
@@ -119,6 +137,7 @@ export default function GoogleCalendarSlots({
     setSelected(null);
     setError("");
     setAvailabilityFailed(false);
+    setAvailabilityMessage("");
   }
 
   useEffect(() => {
@@ -128,14 +147,35 @@ export default function GoogleCalendarSlots({
       signal: controller.signal,
     })
       .then(async (response) => {
-        if (!response.ok) throw new Error("Calendar availability failed");
-        return parseSlots(await response.json());
+        const data = await response.json();
+        if (!response.ok)
+          throw new Error(data.error || "We can’t check demo times right now.");
+        return parseSlots(data);
       })
       .then((available) => {
-        if (!controller.signal.aborted) setSlots(available);
+        if (!controller.signal.aborted) {
+          setEngineerLabels((current) => {
+            const next = { ...current };
+            for (const presenter of [
+              ...new Set(available.map((slot) => slot.presenter)),
+            ].sort()) {
+              if (!next[presenter])
+                next[presenter] = `Engineer ${Object.keys(next).length + 1}`;
+            }
+            return next;
+          });
+          setSlots(available);
+        }
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setAvailabilityFailed(true);
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setAvailabilityFailed(true);
+          setAvailabilityMessage(
+            error instanceof Error
+              ? error.message
+              : "We can’t check demo times right now.",
+          );
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -170,7 +210,12 @@ export default function GoogleCalendarSlots({
           typeof data.error === "string"
             ? data.error
             : "We couldn’t confirm your booking. Please try again.";
-        if (response.status === 409 || response.status === 422) {
+        const held =
+          typeof data === "object" &&
+          data !== null &&
+          "bookingPending" in data &&
+          data.bookingPending === true;
+        if (!held && (response.status === 409 || response.status === 422)) {
           setPending(false);
           setSlots((current) =>
             current.filter(
@@ -182,7 +227,14 @@ export default function GoogleCalendarSlots({
           setSelected(null);
           onStepChange(1);
         } else {
-          setPending(true);
+          setPending(
+            !(
+              typeof data === "object" &&
+              data !== null &&
+              "bookingPending" in data &&
+              data.bookingPending === false
+            ),
+          );
         }
         setError(message);
         return;
@@ -209,6 +261,7 @@ export default function GoogleCalendarSlots({
             ? data.timezone
             : "Asia/Kolkata",
         presenter: selected.presenter,
+        hostName: hostName(selected),
         meetingUrl:
           "meetingUrl" in data && typeof data.meetingUrl === "string"
             ? data.meetingUrl
@@ -250,14 +303,16 @@ export default function GoogleCalendarSlots({
       <div className="calendar-label">
         <span>
           <Icon name="clock" size={15} />
-          {config.bookingDuration}-minute live walkthrough
+          {selected
+            ? `${selected.endAt ? Math.round((Date.parse(selected.endAt) - Date.parse(selected.startAt)) / 60000) : config.bookingDuration}-minute live walkthrough`
+            : "Live walkthrough"}
         </span>
         <span>India Standard Time</span>
       </div>
       {selected && onStepChange && (
         <div className="calendar-selection-summary">
           <span>
-            <strong>{hostName(selected.presenter)}</strong>
+            <strong>{hostName(selected)}</strong>
             <span>
               {new Intl.DateTimeFormat("en-IN", {
                 dateStyle: "medium",
@@ -295,8 +350,8 @@ export default function GoogleCalendarSlots({
             <div className="calendar-retry">
               <p role="status">
                 {pending || booking
-                  ? `Your details are saved. We’re confirming your selected time with ${hostName(selected!.presenter)}.`
-                  : `Your details are saved. Review this time and book it with ${hostName(selected!.presenter)}.`}
+                  ? `Your details are saved. We’re confirming your selected time with ${hostName(selected!)}.`
+                  : `Your details are saved. Review this time and book it with ${hostName(selected!)}.`}
               </p>
               <button
                 className="button"
@@ -315,7 +370,7 @@ export default function GoogleCalendarSlots({
             <DetailsForm
               kind="demo"
               config={config}
-              submitLabel={`Book with ${hostName(selected!.presenter)} · ${timeLabel(selected!.startAt)}`}
+              submitLabel={`Book with ${hostName(selected!)} · ${timeLabel(selected!.startAt)}`}
               onSuccess={(result) => {
                 setLead(result);
                 setDetailsSubmitted(true);
@@ -329,8 +384,8 @@ export default function GoogleCalendarSlots({
         <>
           <div className="calendar-intro">
             <p>
-              See live availability for Khushi and Pranesh. Each appointment is
-              booked on the selected host’s calendar.
+              See live availability for our team. Each appointment is booked on
+              the selected host’s calendar.
             </p>
           </div>
           <div className="calendar-booking-layout">
@@ -357,7 +412,7 @@ export default function GoogleCalendarSlots({
                 </div>
               </div>
               <div className="calendar-weekdays" aria-hidden="true">
-                {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
+                {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((day) => (
                   <span key={day}>{day}</span>
                 ))}
               </div>
@@ -397,8 +452,8 @@ export default function GoogleCalendarSlots({
                 })}
               </div>
               <p className="calendar-timezone">
-                <Icon name="clock" size={14} />
-                Times shown in India Standard Time
+                <span className="calendar-day-legend" /> Bookable day
+                <span className="calendar-selected-legend" /> Selected
               </p>
             </section>
             <section
@@ -406,21 +461,37 @@ export default function GoogleCalendarSlots({
               role="group"
               aria-label="Available appointment times"
             >
-              <h4>
-                {new Intl.DateTimeFormat("en-IN", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                  timeZone: "UTC",
-                }).format(new Date(`${date}T12:00:00Z`))}
-              </h4>
+              <div className="calendar-times-heading">
+                <h4>
+                  {new Intl.DateTimeFormat("en-IN", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    timeZone: "UTC",
+                  }).format(new Date(`${date}T12:00:00Z`))}
+                </h4>
+                <span>
+                  IST /{" "}
+                  {selected?.endAt
+                    ? Math.round(
+                        (Date.parse(selected.endAt) -
+                          Date.parse(selected.startAt)) /
+                          60000,
+                      )
+                    : config.bookingDuration}
+                  m slots
+                </span>
+              </div>
               {loading ? (
                 <p className="calendar-empty" role="status">
                   Checking live availability…
                 </p>
               ) : availabilityFailed ? (
                 <div className="calendar-empty">
-                  <p role="status">We can’t check demo times right now.</p>
+                  <p role="status">
+                    {availabilityMessage ||
+                      "We can’t check demo times right now."}
+                  </p>
                   <button
                     className="text-button"
                     onClick={() => {
@@ -439,24 +510,40 @@ export default function GoogleCalendarSlots({
                   )}
                 </div>
               ) : slots.length ? (
-                <div className="calendar-slots" role="group">
-                  {slots.map((slot) => (
-                    <button
-                      key={`${slot.startAt}:${slot.presenter}`}
-                      className="calendar-slot"
-                      aria-pressed={
-                        selected?.startAt === slot.startAt &&
-                        selected.presenter === slot.presenter
-                      }
-                      disabled={pending || booking}
-                      onClick={() => {
-                        setSelected(slot);
-                        setError("");
-                      }}
+                <div className="calendar-engineer-groups">
+                  {hostGroups.map((group) => (
+                    <section
+                      className="calendar-engineer-group"
+                      key={group.presenter}
+                      aria-label={`${group.name} times`}
                     >
-                      <strong>{timeLabel(slot.startAt)}</strong>
-                      <span>with {hostName(slot.presenter)}</span>
-                    </button>
+                      <h5>
+                        <span aria-hidden="true">
+                          {group.name.replace("Engineer ", "E")}
+                        </span>
+                        {group.name}
+                      </h5>
+                      <div className="calendar-engineer-slots">
+                        {group.slots.map((slot) => (
+                          <button
+                            key={`${slot.startAt}:${slot.presenter}`}
+                            className="calendar-slot"
+                            aria-label={`${timeLabel(slot.startAt)} with ${group.name}`}
+                            aria-pressed={
+                              selected?.startAt === slot.startAt &&
+                              selected.presenter === slot.presenter
+                            }
+                            disabled={pending || booking}
+                            onClick={() => {
+                              setSelected(slot);
+                              setError("");
+                            }}
+                          >
+                            <strong>{timeLabel(slot.startAt)}</strong>
+                          </button>
+                        ))}
+                      </div>
+                    </section>
                   ))}
                 </div>
               ) : (
@@ -470,8 +557,7 @@ export default function GoogleCalendarSlots({
             <div className="calendar-selection">
               <span>
                 <Icon name="check" size={16} />
-                {timeLabel(selected.startAt)} with{" "}
-                {hostName(selected.presenter)}
+                {timeLabel(selected.startAt)} with {hostName(selected)}
               </span>
               <button
                 className="button"
@@ -482,7 +568,7 @@ export default function GoogleCalendarSlots({
                   ? "Confirming your booking…"
                   : lead
                     ? "Book this time"
-                    : `Continue with ${hostName(selected.presenter)}`}
+                    : `Continue with ${hostName(selected)}`}
                 <Icon name="arrow" size={18} />
               </button>
             </div>
