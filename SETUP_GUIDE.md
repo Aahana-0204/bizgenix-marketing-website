@@ -1,5 +1,7 @@
 # Bizgenix AI CRM — setup and go-live guide
 
+For the MongoDB source of truth, admin account creation, single sales-account Google OAuth connection, and shared host calendars, follow [Admin workspace (MongoDB)](README.md#admin-workspace-mongodb). The PostgreSQL and per-host authorization instructions below apply only to the legacy backend. MongoDB mode does not read its per-host OAuth tokens.
+
 The website code is implemented. External accounts and commercial approvals must be supplied by their owners. Without DATABASE_URL, local forms explicitly use a temporary in-process preview store: data can disappear on restart and no email/CRM delivery occurs. Never use preview mode for campaigns.
 
 ## 1. Run locally

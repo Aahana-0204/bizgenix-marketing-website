@@ -4,3 +4,5 @@ coverage
 pnpm-lock.yaml
 package-lock.json
 next-env.d.ts
+test-results
+playwright-report

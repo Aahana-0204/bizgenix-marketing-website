@@ -1,0 +1,262 @@
+.admin-drawer.admin-meeting-drawer.admin-reschedule-modal {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(780px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0;
+  box-shadow: 0 24px 80px #0f1f1833;
+}
+.admin-reschedule-modal .admin-drawer-header {
+  padding: 18px 24px;
+}
+.admin-reschedule-modal .admin-drawer-title-row h2 {
+  font-size: 18px;
+}
+.admin-reschedule-modal .admin-drawer-body {
+  padding: 20px 24px 24px;
+}
+.admin-reschedule-modal .admin-form-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: #fff;
+  box-shadow: 0 -12px 16px #ffffffed;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 18px;
+  padding-bottom: 12px;
+  border-top: 1px solid var(--line);
+}
+.admin-reschedule-summary {
+  flex: 1 0 100%;
+  font-size: 12px;
+  line-height: 1.7;
+  margin-bottom: 5px;
+}
+.admin-reschedule-summary small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 5px;
+}
+.admin-availability-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.admin-drawer .admin-availability-toolbar label {
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 0;
+}
+.admin-drawer .admin-availability-toolbar :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  font-size: 12px;
+  padding: 9px 10px;
+}
+.admin-availability-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.admin-month-calendar {
+  padding: 16px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.admin-month-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.admin-month-heading strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.admin-month-heading > div {
+  display: flex;
+  gap: 4px;
+}
+.admin-month-heading button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  color: var(--muted);
+}
+.admin-month-heading button:hover:not(:disabled) {
+  background: var(--admin-raised);
+}
+.admin-month-heading button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.admin-calendar-weekdays,
+.admin-calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  text-align: center;
+}
+.admin-calendar-weekdays {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.admin-calendar-days button {
+  min-height: 32px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--ink);
+  border: 1px solid transparent;
+}
+.admin-calendar-days button:not(:disabled) {
+  background: #fff;
+  border-color: #dce7e1;
+}
+.admin-calendar-days button:hover:not(:disabled) {
+  background: #d1fae5;
+  border-color: #047857;
+}
+.admin-calendar-days button:disabled {
+  color: #64748b;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.admin-calendar-days button[aria-current="date"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.admin-calendar-days button[aria-pressed="true"]:not(:disabled) {
+  background: #047857;
+  color: #fff;
+  border-color: #047857;
+  font-weight: 600;
+}
+.admin-calendar-help {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.admin-host-availability {
+  max-height: 380px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 0 3px 3px;
+}
+.admin-slot-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.admin-meeting-drawer .admin-availability-picker .admin-slot-day h3 {
+  font-size: 14px;
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.admin-slot-day > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.admin-host-slot-group {
+  margin-bottom: 20px;
+}
+.admin-host-slot-group h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.admin-host-slot-group h4 small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+.admin-host-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.admin-host-slot-grid .admin-slot {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 9px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+}
+.admin-host-slot-grid .admin-slot small {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.admin-host-slot-grid .admin-slot:hover,
+.admin-host-slot-grid .admin-slot[aria-pressed="true"] {
+  background: #ecfdf5;
+  border-color: #047857;
+  color: #065f46;
+}
+.admin-availability-empty {
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted);
+  padding: 14px 0;
+}
+.admin-refresh-slots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  .admin-drawer.admin-meeting-drawer.admin-reschedule-modal {
+    width: calc(100% - 20px);
+    max-height: calc(100dvh - 20px);
+  }
+  .admin-reschedule-modal .admin-drawer-header {
+    padding: 18px 16px;
+  }
+  .admin-reschedule-modal .admin-drawer-body {
+    padding: 18px 16px 20px;
+  }
+  .admin-availability-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .admin-host-availability {
+    max-height: none;
+    overflow: visible;
+  }
+  .admin-reschedule-modal .admin-form-footer > .button {
+    flex: 1;
+  }
+}

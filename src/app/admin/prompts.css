@@ -1,0 +1,379 @@
+.admin-prompt-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.admin-prompt-info {
+  display: flex;
+  gap: 12px;
+  padding: 15px 18px;
+  background: #ecfdf5;
+  border: 1px solid #b9dfcc;
+  color: #065f46;
+  border-radius: 9px;
+  margin-bottom: 24px;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.admin-prompt-info > svg {
+  flex: 0 0 18px;
+  margin-top: 2px;
+}
+.admin-prompt-info strong {
+  font-weight: 600;
+}
+.admin-prompts-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.admin-prompts-workspace > form {
+  min-width: 0;
+}
+.admin-app .admin-prompt-system,
+.admin-app .admin-prompt-parameters,
+.admin-app .admin-prompt-history {
+  padding: 0;
+  overflow: hidden;
+}
+.admin-prompt-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding: 20px;
+}
+.admin-prompt-card-heading > div {
+  min-width: 0;
+}
+.admin-prompt-card-heading p {
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.admin-app .admin-badge.prompt-active {
+  background: #ecfdf5;
+  color: #065f46;
+  white-space: nowrap;
+}
+.admin-prompt-editor-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.admin-app .admin-prompt-system textarea {
+  border: 1px solid var(--line);
+  display: block;
+  width: calc(100% - 40px);
+  margin: 20px;
+  min-height: 320px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.85;
+  padding: 15px;
+  border-radius: 7px;
+  background: var(--cream);
+}
+.admin-prompt-editor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 20px 20px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.admin-app .admin-prompt-parameters {
+  margin-top: 24px;
+}
+.admin-prompt-parameters .admin-prompt-card-heading .button {
+  flex: 0 0 auto;
+  min-height: 32px;
+  font-size: 10px;
+  padding: 8px 10px;
+}
+.admin-parameters-empty {
+  padding: 24px 20px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.admin-parameter-rows {
+  padding: 18px 20px 4px;
+  display: grid;
+  gap: 16px;
+}
+.admin-parameter-row {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(100px, 1.8fr) 64px 28px;
+  gap: 9px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+  align-items: end;
+}
+.admin-parameter-row legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.admin-parameter-row label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 10px;
+  color: var(--muted);
+}
+.admin-app .admin-parameter-row input {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-width: 0;
+  width: 100%;
+  padding: 9px 10px;
+  font-size: 11px;
+  background: #fff;
+}
+.admin-parameter-row input[type="number"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.admin-remove-parameter {
+  width: 28px;
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+  color: #991b1b;
+  border-radius: 5px;
+}
+.admin-remove-parameter:hover {
+  background: #fef2f2;
+}
+.admin-parameter-total {
+  font-size: 11px;
+  padding: 15px 20px 20px;
+  line-height: 1.8;
+}
+.admin-parameter-total.is-valid {
+  color: #065f46;
+}
+.admin-parameter-total.is-invalid {
+  color: #991b1b;
+}
+.admin-prompt-history > ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.admin-prompt-history li {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.admin-prompt-history li.is-active {
+  background: #f0fdf6;
+}
+.admin-prompt-version-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.admin-prompt-version-heading > strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.admin-prompt-history time {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 10px;
+}
+.admin-prompt-history li > p {
+  margin: 8px 0 14px;
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.admin-prompt-history li > p span {
+  color: var(--ink);
+}
+.admin-prompt-history .admin-actions {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.admin-prompt-history .admin-actions > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+}
+.admin-app .admin-prompt-history .admin-actions .button {
+  min-height: 29px;
+  padding: 6px 9px;
+  background: #fff;
+}
+.admin-prompt-history-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.admin-prompt-history-pagination > div {
+  display: flex;
+  gap: 12px;
+}
+.admin-drawer:is(.admin-prompt-view-drawer, .admin-prompt-test-drawer) {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(600px, 100%);
+}
+:is(.admin-prompt-view-drawer, .admin-prompt-test-drawer) .admin-drawer-header {
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+:is(.admin-prompt-view-drawer, .admin-prompt-test-drawer)
+  .admin-drawer-heading {
+  margin: 0;
+  gap: 14px;
+}
+:is(.admin-prompt-view-drawer, .admin-prompt-test-drawer)
+  .admin-drawer-heading
+  h2 {
+  font-size: 21px;
+}
+:is(.admin-prompt-view-drawer, .admin-prompt-test-drawer)
+  .admin-drawer-heading
+  p {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+:is(.admin-prompt-view-drawer, .admin-prompt-test-drawer) .admin-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
+}
+.admin-prompt-view-drawer pre {
+  margin: 0;
+  font:
+    12px/1.9 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.admin-prompt-test-version {
+  font-size: 12px;
+  margin-bottom: 24px;
+  font-weight: 600;
+}
+.admin-prompt-test-drawer select {
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  font-size: 12px;
+}
+@media (max-width: 400px) {
+  .admin-prompt-page-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.admin-prompt-test-drawer .admin-muted {
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 16px 0;
+}
+.admin-prompt-test-drawer .admin-drawer-footer {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 18px 24px;
+  background: var(--cream);
+  border-top: 1px solid var(--line);
+}
+.admin-prompt-test-result {
+  margin-top: 24px;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.admin-prompt-test-result a {
+  margin-top: 14px;
+}
+@media (max-width: 1150px) {
+  .admin-prompts-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-prompt-page-heading {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .admin-prompt-page-actions {
+    width: 100%;
+  }
+  .admin-prompt-page-actions > button {
+    flex: 1;
+  }
+  .admin-prompt-card-heading {
+    padding: 18px 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .admin-app .admin-prompt-system textarea {
+    width: calc(100% - 32px);
+    margin: 16px;
+    min-height: 350px;
+  }
+  .admin-parameter-rows {
+    padding: 18px 16px 4px;
+  }
+  .admin-parameter-row {
+    grid-template-columns: minmax(0, 1fr) 72px 28px;
+    gap: 10px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 16px;
+  }
+  .admin-parameter-row > label:nth-of-type(1) {
+    grid-column: 1 / 3;
+  }
+  .admin-parameter-row > label:nth-of-type(2) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .admin-parameter-row > label:nth-of-type(3) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .admin-parameter-row > button {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  :is(.admin-prompt-view-drawer, .admin-prompt-test-drawer)
+    .admin-drawer-header,
+  :is(.admin-prompt-view-drawer, .admin-prompt-test-drawer) .admin-drawer-body {
+    padding: 20px 16px;
+  }
+  .admin-prompt-test-drawer .admin-drawer-footer {
+    padding: 16px;
+  }
+}

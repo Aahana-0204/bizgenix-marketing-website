@@ -1,0 +1,189 @@
+.admin-recording-tabs {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+.admin-recording-tabs button {
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-recording-tabs button[aria-current="page"] {
+  color: #047857;
+  border-bottom-color: #047857;
+}
+.admin-recording-tabs > span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+.admin-recording-info {
+  display: flex;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid #ead6a4;
+  background: #fff9eb;
+  color: #744709;
+  border-radius: 10px;
+  margin-bottom: 24px;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.admin-recording-info > svg {
+  flex: 0 0 19px;
+  margin-top: 2px;
+}
+.admin-recording-info p {
+  margin: 4px 0 0;
+}
+.admin-recording-card {
+  padding: 0;
+  overflow: hidden;
+}
+.admin-recording-card-heading {
+  padding: 18px 20px;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: center;
+}
+.admin-recording-card-heading > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.admin-recording-card-heading h2 {
+  font-size: 14px;
+  margin: 0;
+}
+.admin-recording-card-heading > span {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.admin-recordings-page table {
+  min-width: 860px;
+}
+.admin-recordings-page td {
+  vertical-align: top;
+}
+.admin-recording-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.admin-recording-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #c4e8d6;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.admin-recordings-page td:first-child {
+  min-width: 250px;
+  max-width: 380px;
+  overflow-wrap: anywhere;
+}
+.admin-recordings-page td:nth-child(2) {
+  white-space: nowrap;
+}
+.admin-recordings-page .admin-reason {
+  max-width: 220px;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  margin-top: 8px;
+}
+.admin-recordings-page a.admin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+.admin-recording-match {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 11px;
+  background: #047857;
+  color: white;
+  border: 1px solid #047857;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.admin-recording-match:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.admin-recordings-page .admin-page-heading > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.admin-recording-drawer {
+  display: flex;
+  flex-direction: column;
+}
+.admin-recording-drawer .admin-drawer-header {
+  flex-shrink: 0;
+}
+.admin-recording-drawer .admin-drawer-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+.admin-recording-selected {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  background: #f1f7f3;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.admin-recording-selected > svg {
+  color: #047857;
+  flex-shrink: 0;
+}
+.admin-recording-selected small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 7px;
+}
+.admin-recording-drawer :is(input, select) {
+  border: 1px solid var(--line);
+}
+@media (max-width: 600px) {
+  .admin-recording-tabs {
+    gap: 22px;
+    flex-wrap: wrap;
+  }
+  .admin-recording-tabs > span {
+    display: none;
+  }
+  .admin-recording-info {
+    padding: 15px;
+  }
+  .admin-recording-card-heading {
+    padding: 16px;
+  }
+  .admin-recordings-page .admin-page-heading {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+}

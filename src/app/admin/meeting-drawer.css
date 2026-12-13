@@ -1,0 +1,379 @@
+.admin-drawer.admin-meeting-drawer {
+  width: min(600px, 100%);
+  padding: 0;
+  box-shadow: -16px 0 60px #0f1f1820;
+}
+#admin-meeting-confirmation,
+#admin-meeting-reschedule {
+  scroll-margin-top: 240px;
+}
+.admin-meeting-drawer .admin-drawer-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 22px 24px 18px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.admin-meeting-drawer .admin-drawer-heading {
+  margin: 0;
+  gap: 12px;
+}
+.admin-drawer-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.admin-meeting-drawer .admin-drawer-title-row h2 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.35px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.admin-drawer-brand {
+  display: block;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1.3px;
+  color: var(--deep);
+  margin-bottom: 9px;
+}
+.admin-meeting-drawer .admin-drawer-heading p {
+  font-size: 11px;
+  margin-top: 7px;
+}
+.admin-meeting-drawer .admin-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  min-height: 32px;
+  border-radius: 6px;
+}
+.admin-meeting-drawer .admin-icon:hover {
+  background: var(--cream);
+}
+.admin-drawer-actions {
+  border: 0;
+  padding: 0;
+  margin: 16px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+}
+.admin-meeting-drawer .admin-drawer-actions .button {
+  padding: 7px 10px;
+  min-height: 34px;
+  font-size: 11px;
+  font-weight: 500;
+  background: #fff;
+}
+.admin-meeting-drawer .admin-drawer-actions .button:hover {
+  background: var(--cream);
+}
+.admin-meeting-drawer .admin-drawer-actions .admin-cancel-action {
+  color: #92400e;
+}
+.admin-meeting-drawer .admin-drawer-actions .admin-delete-action {
+  color: #b91c1c;
+}
+.admin-meeting-drawer .admin-drawer-body {
+  padding: 0 24px 40px;
+}
+.admin-meeting-drawer .admin-fields h3,
+.admin-meeting-drawer .admin-verdict-title {
+  margin: 26px 0 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.admin-details-card {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+}
+.admin-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px 20px;
+  margin: 0;
+}
+.admin-contact-grid dt,
+.admin-details-time > div > span,
+.admin-readonly-notes > span {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.admin-contact-grid dd {
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.admin-contact-grid dd small {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+}
+.admin-contact-grid .admin-host-avatar {
+  height: 22px;
+  width: 22px;
+  vertical-align: middle;
+  font-size: 9px;
+}
+.admin-details-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 15px;
+}
+.admin-details-time p {
+  margin: 4px 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.admin-details-time small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+.admin-details-meet {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--deep);
+}
+.admin-details-meet > svg {
+  flex: 0 0 18px;
+}
+.admin-details-meet a {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.admin-meeting-drawer .admin-details-meet .button {
+  font-size: 10px;
+  padding: 6px 9px;
+  min-height: 31px;
+  flex: 0 0 auto;
+  background: #fff;
+}
+.admin-copy-notice {
+  display: block;
+  font-size: 11px;
+  color: var(--deep);
+  margin-top: 8px;
+}
+.admin-readonly-notes {
+  border-top: 1px solid var(--line);
+  margin-top: 15px;
+  padding-top: 15px;
+}
+.admin-readonly-notes p {
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.admin-meeting-timeline ol {
+  list-style: none;
+  margin: 0;
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.admin-meeting-timeline li {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.admin-timeline-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+}
+.admin-timeline-label i {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ecfdf5;
+  color: #047857;
+  flex: 0 0 21px;
+}
+.is-waiting .admin-timeline-label i {
+  background: #f1f5f9;
+}
+.is-waiting .admin-timeline-label i > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #64748b;
+}
+.admin-meeting-timeline small {
+  font-size: 10px;
+  color: var(--muted);
+  text-align: right;
+  line-height: 1.5;
+}
+.admin-meeting-drawer .admin-automation {
+  border: 0;
+  padding: 0;
+  margin: 0 0 26px;
+}
+.admin-meeting-drawer .admin-automation-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.admin-meeting-drawer .admin-automation > .admin-actions:first-of-type {
+  margin-top: 18px;
+}
+.admin-meeting-drawer .admin-automation > h4:not(.admin-verdict-title) {
+  font-size: 12px;
+  margin: 16px 0 6px;
+}
+.admin-meeting-drawer .admin-automation > .admin-muted {
+  font-size: 11px;
+  line-height: 1.7;
+}
+.admin-meeting-drawer .admin-analysis-result {
+  border-radius: 10px;
+  padding: 16px;
+  margin: 0 0 16px;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.admin-ai-verdict-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.admin-score-ring {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  padding: 5px;
+  flex: 0 0 64px;
+}
+.admin-score-ring > span {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  height: 100%;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.admin-score-ring > span > small {
+  font-size: 9px;
+  font-weight: 400;
+}
+.admin-next-step {
+  padding: 12px;
+  border: 1px solid #b9dfcc;
+  border-radius: 6px;
+  background: #ecfdf5;
+  color: #065f46;
+}
+.admin-next-step strong {
+  display: block;
+  font-size: 11px;
+  margin-bottom: 3px;
+}
+.admin-meeting-drawer .admin-transcript-panel {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.admin-transcript-panel summary {
+  padding: 14px 16px;
+  background: var(--cream);
+  font-size: 13px;
+}
+.admin-transcript-body {
+  padding: 16px;
+}
+.admin-meeting-drawer .admin-transcript-search {
+  font-size: 10px;
+}
+.admin-transcript-search > span {
+  position: relative;
+}
+.admin-transcript-search svg {
+  position: absolute;
+  top: 12px;
+  left: 10px;
+  color: var(--muted);
+}
+.admin-meeting-drawer .admin-transcript-search input {
+  padding: 10px 10px 10px 33px;
+  width: 100%;
+  font-size: 11px;
+}
+.admin-meeting-drawer .admin-transcript {
+  max-height: 280px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 12px;
+  line-height: 1.9;
+  background: #fff;
+  border: 0;
+  padding: 0;
+  margin: 16px 0 0;
+}
+.admin-meeting-drawer .admin-history {
+  margin: 16px 0;
+}
+.admin-meeting-drawer .admin-fields > label {
+  margin-top: 24px;
+}
+@media (max-width: 480px) {
+  .admin-meeting-drawer .admin-drawer-header {
+    padding: 18px 16px 16px;
+  }
+  .admin-meeting-drawer .admin-drawer-body {
+    padding: 0 16px 32px;
+  }
+  .admin-contact-grid {
+    gap: 16px 12px;
+  }
+  .admin-details-time {
+    flex-wrap: wrap;
+  }
+  .admin-meeting-drawer .admin-drawer-title-row h2 {
+    font-size: 20px;
+  }
+  .admin-drawer-actions .button:first-child {
+    white-space: normal;
+    text-align: left;
+  }
+}

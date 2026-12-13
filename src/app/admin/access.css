@@ -1,0 +1,156 @@
+.admin-account-section {
+  margin-bottom: 24px;
+}
+.admin-account-invite {
+  display: grid;
+  grid-template-columns: 1fr 1fr 145px auto;
+  gap: 14px;
+  align-items: end;
+  margin-top: 24px;
+  padding: 20px;
+  background: #f6f9f7;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.admin-account-invite label,
+.admin-account-invitation label {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+}
+.admin-account-invite input,
+.admin-account-invite select,
+.admin-account-invitation input,
+.admin-account-access select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px;
+  background: white;
+  color: var(--ink);
+  font-size: 12px;
+}
+.admin-account-invite > p {
+  grid-column: 1/-1;
+}
+.admin-account-invitation {
+  padding: 18px;
+  background: #ecfdf5;
+  border: 1px solid #a7dfc2;
+  border-radius: 8px;
+  margin-top: 20px;
+  font-size: 12px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.admin-account-invitation p {
+  margin: 8px 0 14px;
+}
+.admin-account-invitation .admin-actions {
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.admin-account-invitation small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.admin-account-list {
+  margin-top: 20px;
+}
+.admin-account-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.admin-account-row > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-account-row strong {
+  font-size: 13px;
+}
+.admin-account-row small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin: 7px 0;
+}
+.admin-account-access {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+}
+.admin-account-access label {
+  font-size: 10px;
+  display: grid;
+  gap: 5px;
+}
+.admin-account-confirm {
+  padding: 10px;
+  background: #fff7ed;
+  border-radius: 5px;
+}
+.admin-account-confirm p {
+  margin: 0 0 10px;
+}
+.admin-account-confirm button + button {
+  margin-left: 12px;
+}
+.admin-login-recovery h2 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+.admin-login-recovery > p {
+  margin-bottom: 14px;
+}
+.admin-login-recovery input {
+  background: white;
+  color: #0f1f18;
+  border: 1px solid var(--login-outline);
+  padding: 10px;
+  border-radius: 6px;
+  width: 100%;
+}
+.admin-login-recovery form {
+  gap: 10px;
+}
+@media (max-width: 1100px) {
+  .admin-account-invite {
+    grid-template-columns: 1fr 1fr;
+  }
+  .admin-account-row {
+    flex-direction: column;
+  }
+  .admin-account-access {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 500px) {
+  .admin-account-invite {
+    grid-template-columns: 1fr;
+    padding: 14px;
+  }
+  .admin-account-invite > button {
+    width: 100%;
+  }
+  .admin-account-access {
+    gap: 10px;
+  }
+}
+.admin-login-recovery h2 {
+  letter-spacing: normal;
+  line-height: 1.4;
+  font-weight: 600;
+}
+#admin-login-recovery > .admin-login-help {
+  margin-top: 16px;
+}
+.admin-app .admin-account-section .admin-badge.confirmed {
+  background: #d1fae5;
+  color: #065f46;
+}

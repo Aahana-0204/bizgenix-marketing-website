@@ -1,0 +1,540 @@
+.admin-theme-scope {
+  display: contents;
+}
+.admin-theme-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 14px;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.admin-theme-choice {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 13px;
+  cursor: pointer;
+  min-width: 0;
+}
+.admin-theme-choice[data-selected="true"] {
+  border: 2px solid #047857;
+  padding: 12px;
+  background: #f0fdf4;
+}
+.admin-theme-choice input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.admin-theme-choice:has(input:focus-visible) {
+  outline: 3px solid #047857;
+  outline-offset: 3px;
+}
+.admin-theme-choice strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  margin-top: 12px;
+}
+.admin-theme-selected {
+  margin-left: auto;
+}
+.admin-theme-choice small {
+  display: block;
+  font-size: 10px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin-top: 7px;
+}
+.admin-theme-preview {
+  display: flex;
+  height: 72px;
+  border: 1px solid #d0ddd6;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #f6f9f7;
+}
+.admin-theme-preview > span {
+  width: 23%;
+  background: white;
+  border-right: 1px solid #d0ddd6;
+}
+.admin-theme-preview > div {
+  padding: 12px;
+  flex: 1;
+}
+.admin-theme-preview i {
+  display: block;
+  height: 8px;
+  background: #d1fae5;
+  margin-bottom: 6px;
+  border-radius: 2px;
+}
+.admin-theme-preview[data-preview="dark"] {
+  background: #101d17;
+  border-color: #375044;
+}
+.admin-theme-preview[data-preview="dark"] > span {
+  background: #1b2c23;
+  border-color: #375044;
+}
+.admin-theme-preview[data-preview="dark"] i {
+  background: #28533d;
+}
+[data-admin-theme="dark"] :is(.admin-app, .admin-drawer) {
+  --cream: #101d17;
+  --ink: #e4eee8;
+  --muted: #a9bfb1;
+  --deep: #83e3b2;
+  --mint: #193f2e;
+  --line: #375044;
+  --admin-surface: #1b2c23;
+  --admin-raised: #263e30;
+  color-scheme: dark;
+  color: var(--ink);
+}
+[data-admin-theme="dark"] .admin-app {
+  background: var(--cream);
+}
+[data-admin-theme="dark"] .admin-drawer {
+  background: var(--admin-surface);
+  border-color: var(--line);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-sidebar,
+    .admin-topbar,
+    .admin-card,
+    .admin-drawer-header,
+    .admin-drawer-footer,
+    .admin-form-footer,
+    .admin-details-card,
+    .admin-meeting-timeline ol,
+    .admin-score-ring > span,
+    .admin-settings-email-preview,
+    .admin-settings-editor,
+    .admin-dashboard-join,
+    .admin-host-card,
+    .admin-prompt-card,
+    .admin-lead-detail-card
+  ) {
+  background: var(--admin-surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(h1, h2, h3, h4, h5, h6, strong, label, th, td) {
+  color: var(--ink);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background: var(--cream);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(input, textarea)::placeholder {
+  color: #9bb2a3;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-muted,
+    .admin-reason,
+    small,
+    .admin-kicker,
+    .eyebrow,
+    .admin-meeting-notes,
+    .admin-dashboard-no-meet,
+    .admin-dashboard-meeting-time small,
+    .admin-dashboard-meeting-client small,
+    .admin-transcript-search-count,
+    .admin-settings-caption
+  ) {
+  color: var(--muted);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-link,
+    .admin-login-help,
+    .admin-drawer-brand,
+    .admin-dashboard-settings-link,
+    .admin-meet-join,
+    .admin-icon,
+    .admin-settings-section-heading svg,
+    .admin-dashboard-section-header > svg,
+    .admin-recording-tabs button,
+    .admin-dashboard-host-filters button,
+    .admin-dashboard-ranges button
+  ) {
+  color: var(--deep);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  a:not(.button):not(.admin-dashboard-join) {
+  color: var(--deep);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(.admin-sidebar nav a[aria-current="page"], .admin-sidebar nav a:hover) {
+  background: var(--mint);
+  color: var(--deep);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    thead,
+    .admin-table-wrap th,
+    .admin-meetings-table th,
+    .admin-drawer-toolbar,
+    .admin-month-calendar,
+    .admin-dashboard-host-filters,
+    .admin-dashboard-ranges,
+    .admin-dashboard-meetings-footer,
+    .admin-settings-preview,
+    .admin-settings-connection dl,
+    .admin-account-invite,
+    .admin-readonly-notes,
+    .admin-recording-selected,
+    .admin-host-schedule-preview,
+    .admin-availability-preview,
+    .admin-prompt-view-text,
+    .admin-lead-contact-card,
+    .admin-contact-card
+  ) {
+  background: var(--cream);
+  border-color: var(--line);
+}
+[data-admin-theme="dark"] :is(.admin-app, .admin-drawer) tbody tr:hover {
+  background: var(--admin-raised);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .button:not(.secondary),
+    .admin-recording-match,
+    .admin-dashboard-join.primary
+  ) {
+  background: #83e3b2;
+  border-color: #83e3b2;
+  color: #0c2a1a;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .button:not(.secondary),
+    .admin-recording-match,
+    .admin-dashboard-join.primary
+  )
+  svg {
+  color: inherit;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .button.secondary,
+    .admin-secondary,
+    .admin-settings-outline,
+    .admin-refresh-slots,
+    .admin-calendar-days button:not(:disabled),
+    .admin-slot,
+    .admin-host-slot-grid .admin-slot
+  ) {
+  background: var(--admin-raised);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-calendar-days button[aria-pressed="true"],
+    .admin-slot[aria-pressed="true"],
+    .admin-host-slot-grid .admin-slot[aria-pressed="true"],
+    .admin-dashboard-host-filters button[aria-pressed="true"],
+    .admin-dashboard-ranges button[aria-pressed="true"]
+  ) {
+  background: var(--mint);
+  color: var(--deep);
+  border-color: var(--deep);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-settings-variables button,
+    .admin-settings-icon,
+    .admin-recording-icon,
+    .admin-dashboard-host-pill i,
+    .admin-dashboard-load-avatar,
+    .admin-lead-avatar,
+    .admin-host-avatar,
+    .admin-prompt-avatar,
+    .admin-shortcut-icon,
+    .admin-metric-icon.green,
+    .admin-timeline-label i,
+    .admin-settings-avatar
+  ) {
+  background: var(--mint);
+  border-color: var(--line);
+  color: var(--deep);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-dashboard-host-pill,
+    .admin-transcript-text,
+    .admin-transcript,
+    .admin-analysis-history,
+    .admin-parameter-row,
+    .admin-meeting-details dl,
+    .admin-prompt-test-result
+  ) {
+  background: var(--admin-surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-dashboard-meeting-client a,
+    .admin-dashboard-meeting-time strong,
+    .admin-dashboard-load-row strong,
+    .admin-stat-heading > span:first-child
+  ) {
+  color: var(--ink);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-dashboard-meeting-list > li.up-next,
+    .admin-next-step,
+    .admin-prompt-info,
+    .admin-account-invitation,
+    .admin-success,
+    .admin-dashboard-alert.healthy,
+    .admin-theme-choice[data-selected="true"]
+  ) {
+  background: #17382a;
+  border-color: #3a7151;
+  color: #b6efd0;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-dashboard-alert.danger,
+    .admin-error,
+    .admin-field-error,
+    .admin-confirm-danger
+  ) {
+  background: #40242a;
+  border-color: #81505b;
+  color: #ffced3;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-calendar-connect,
+    .admin-dashboard-alert.warning,
+    .admin-recording-info,
+    .admin-account-confirm
+  ) {
+  background: #3a321e;
+  border-color: #77633c;
+  color: #f6dda3;
+}
+[data-admin-theme="dark"] :is(.admin-app, .admin-drawer) .admin-badge {
+  background: #3a321e;
+  color: #f6dda3;
+  border-color: #77633c;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-badge:is(.confirmed, .booked, .interested, .analyzed, .matched) {
+  background: #173e2b;
+  color: #b6efd0;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-badge:is(.completed, .transcribed) {
+  background: #233a59;
+  color: #c3ddff;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-badge:is(.cancelled, .failed, .not_interested) {
+  background: #47262d;
+  color: #ffced3;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-badge:is(.unanalyzed, .inactive) {
+  background: #2b4034;
+  color: #c2d7c9;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-dashboard-proportions,
+    .admin-dashboard-bar,
+    .admin-settings-theme
+  ) {
+  background: var(--admin-raised);
+  border-color: var(--line);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-stat.blue
+  > strong {
+  color: #a8ccff;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-stat.green
+  > strong {
+  color: #83e3b2;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-metric-icon.blue {
+  background: #233a59;
+  color: #c3ddff;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-metric-icon.amber {
+  background: #3a321e;
+  color: #f6dda3;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-metric-icon.neutral {
+  background: var(--admin-raised);
+  color: var(--muted);
+}
+[data-admin-theme="dark"] :is(.admin-app, .admin-drawer) :focus-visible {
+  outline-color: #83e3b2;
+}
+@media (max-width: 380px) {
+  .admin-theme-options {
+    grid-template-columns: 1fr;
+  }
+}
+[data-admin-theme="dark"] :is(.admin-app, .admin-drawer) .admin-nav-label {
+  color: var(--muted);
+}
+[data-admin-theme="dark"] :is(.admin-app, .admin-drawer) .admin-banner {
+  background: #3a321e;
+  border-color: #77633c;
+  color: #f6dda3;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(.admin-banner strong, .admin-banner small) {
+  color: #f6dda3;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-prompt-history li.is-active,
+    .admin-days label:has(input:checked),
+    .admin-preview-cell.work
+  ) {
+  background: var(--mint);
+  border-color: var(--line);
+  color: var(--deep);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-days label,
+    .admin-preview-table-wrap,
+    .admin-preview-cell.off,
+    .admin-leads-filters
+  ) {
+  background: var(--admin-raised);
+  color: var(--ink);
+  border-color: var(--line);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(.admin-preview-cell.leave, .admin-preview-inactive) {
+  background: #3a321e;
+  color: #f6dda3;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-preview-cell.break {
+  background: repeating-linear-gradient(
+    135deg,
+    #304534,
+    #304534 4px,
+    #263a2e 4px,
+    #263a2e 8px
+  );
+  color: var(--ink);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-badge:is(.host-active, .prompt-active, .lead-booked, .lead-qualified) {
+  background: #173e2b;
+  color: #b6efd0;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-badge:is(.host-inactive, .host-deleted, .lead-new) {
+  background: #2b4034;
+  color: #c2d7c9;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-badge:is(.lead-cancelled, .lead-lost) {
+  background: #47262d;
+  color: #ffced3;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-badge.lead-contacted {
+  background: #233a59;
+  color: #c3ddff;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  .admin-parameter-total.is-valid {
+  color: #b6efd0;
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(
+    .admin-parameter-total.is-invalid,
+    .admin-remove-parameter,
+    .admin-cancel-action,
+    .admin-delete-action
+  ) {
+  color: #ffced3;
+}
+[data-admin-theme="dark"] .admin-drawer .admin-drawer-actions .button {
+  background: var(--admin-raised);
+  color: var(--ink);
+  border-color: var(--line);
+}
+[data-admin-theme="dark"]
+  .admin-app
+  :is(.admin-lead-filters, .admin-meetings-filters) {
+  background: var(--admin-surface);
+  border-color: var(--line);
+}
+[data-admin-theme="dark"]
+  :is(.admin-app, .admin-drawer)
+  :is(.admin-dashboard-footer, .admin-drawer-heading p) {
+  color: var(--muted);
+}

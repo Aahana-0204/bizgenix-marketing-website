@@ -1,0 +1,294 @@
+.admin-app .admin-lead-filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.7fr) repeat(3, minmax(130px, 1fr));
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 2px #0f1f1808;
+}
+.admin-app .admin-lead-filters label {
+  min-width: 0;
+  font-size: 11px;
+}
+.admin-lead-search {
+  position: relative;
+  display: block;
+}
+.admin-lead-search svg {
+  position: absolute;
+  top: 12px;
+  left: 10px;
+  color: var(--muted);
+}
+.admin-app .admin-lead-search input {
+  width: 100%;
+  padding-left: 33px;
+}
+.admin-lead-filters > p {
+  grid-column: 1 / -1;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.admin-app .admin-lead-directory {
+  padding: 0;
+  overflow: hidden;
+}
+.admin-app .admin-lead-table {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.admin-lead-table table {
+  min-width: 1080px;
+  table-layout: fixed;
+}
+.admin-app .admin-lead-table :is(th, td) {
+  padding: 15px 11px;
+}
+.admin-lead-table th:nth-child(1) {
+  width: 13%;
+}
+.admin-lead-table th:nth-child(2) {
+  width: 12%;
+}
+.admin-lead-table th:nth-child(3) {
+  width: 16%;
+}
+.admin-lead-table th:nth-child(4) {
+  width: 12%;
+}
+.admin-lead-table th:nth-child(5) {
+  width: 8%;
+}
+.admin-lead-table th:nth-child(6) {
+  width: 9%;
+}
+.admin-lead-table th:nth-child(7) {
+  width: 14%;
+}
+.admin-lead-table th:nth-child(8) {
+  width: 8%;
+}
+.admin-lead-table th:nth-child(9) {
+  width: 8%;
+}
+.admin-app .admin-lead-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.admin-app .admin-lead-table th {
+  white-space: nowrap;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+}
+.admin-app .admin-lead-table .admin-lead-company {
+  display: inline-flex;
+  align-items: flex-start;
+  text-align: left;
+  gap: 5px;
+  font-weight: 600;
+  line-height: 1.7;
+  font-size: 12px;
+}
+.admin-lead-company svg {
+  flex: 0 0 13px;
+  margin-top: 4px;
+}
+.admin-lead-table td:nth-child(7) a {
+  display: inline;
+  font-size: 10px;
+}
+.admin-lead-table td:nth-child(7) a svg {
+  vertical-align: middle;
+  margin-left: 3px;
+}
+.admin-lead-table td:nth-child(7) > div + div {
+  margin-top: 8px;
+}
+.admin-app .admin-lead-table td small {
+  margin-top: 1px;
+  font-size: 9px;
+}
+.admin-consent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+}
+.admin-consent svg {
+  flex: 0 0 13px;
+}
+.admin-consent.recorded {
+  color: #065f46;
+}
+.admin-consent.missing {
+  color: var(--muted);
+}
+.admin-app .admin-lead-created {
+  font-size: 10px;
+}
+.admin-app .admin-badge.lead-new,
+.admin-lead-drawer .admin-badge.lead-new {
+  background: #f1f5f9;
+  color: #334155;
+}
+.admin-app .admin-badge:is(.lead-booked, .lead-qualified),
+.admin-lead-drawer .admin-badge:is(.lead-booked, .lead-qualified) {
+  background: #ecfdf5;
+  color: #065f46;
+}
+.admin-app .admin-badge:is(.lead-cancelled, .lead-lost),
+.admin-lead-drawer .admin-badge:is(.lead-cancelled, .lead-lost) {
+  background: #fef2f2;
+  color: #991b1b;
+}
+.admin-app .admin-badge.lead-contacted,
+.admin-lead-drawer .admin-badge.lead-contacted {
+  background: #eff6ff;
+  color: #1e40af;
+}
+.admin-app .admin-lead-pagination {
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+  margin: 0;
+  font-size: 12px;
+}
+.admin-lead-empty {
+  padding: 44px 20px;
+  text-align: center;
+}
+.admin-lead-empty > svg {
+  color: var(--muted);
+  margin: 0 auto 16px;
+}
+.admin-lead-empty p {
+  margin: 8px 0 18px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.admin-drawer.admin-lead-drawer {
+  width: min(400px, 100%);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.admin-lead-drawer .admin-drawer-header {
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+.admin-lead-drawer .admin-drawer-heading {
+  margin: 0;
+  gap: 12px;
+}
+.admin-lead-drawer .admin-drawer-heading h2 {
+  font-size: 20px;
+  letter-spacing: -0.3px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.admin-lead-drawer .admin-drawer-heading p {
+  font-size: 12px;
+  margin-top: 7px;
+}
+.admin-lead-drawer .admin-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
+}
+.admin-lead-detail-grid {
+  margin: 0;
+  display: grid;
+  gap: 22px;
+}
+.admin-lead-detail-grid > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 15px;
+}
+.admin-lead-detail-grid dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+.admin-lead-detail-grid dd {
+  margin: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.admin-lead-linked {
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding-top: 20px;
+}
+.admin-lead-linked h3 {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+.admin-lead-linked article {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 14px;
+  margin-bottom: 12px;
+  background: var(--cream);
+}
+.admin-lead-linked article .admin-badge {
+  justify-self: start;
+}
+.admin-lead-linked article a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.admin-lead-linked > p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.admin-lead-drawer .admin-drawer-footer {
+  flex: 0 0 auto;
+  padding: 18px 24px;
+  border-top: 1px solid var(--line);
+  background: var(--cream);
+}
+.admin-lead-drawer .admin-drawer-footer .button {
+  width: 100%;
+}
+.admin-lead-drawer .admin-drawer-footer > p {
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .admin-app .admin-lead-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .admin-app .admin-lead-filters {
+    padding: 14px;
+    gap: 12px;
+  }
+  .admin-lead-filters label:first-child {
+    grid-column: 1 / -1;
+  }
+  .admin-lead-drawer .admin-drawer-header {
+    padding: 20px 16px;
+  }
+  .admin-lead-drawer .admin-drawer-body {
+    padding: 22px 16px;
+  }
+  .admin-lead-drawer .admin-drawer-footer {
+    padding: 16px;
+  }
+}
