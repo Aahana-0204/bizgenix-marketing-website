@@ -3,10 +3,12 @@ import { container } from "@/composition/container";
 import { handle, json, readJson } from "@/infrastructure/http";
 import { createStatusToken } from "@/lib/security";
 import { reportFailure } from "@/infrastructure/logger";
+import { env } from "@/config/server";
+import { mongoServices } from "@/composition/mongo";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   return handle(async () => {
-    const services = container();
+    const services = env.MONGODB_URI ? await mongoServices() : container();
     const data = await readJson(request);
     const ip =
       request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
@@ -22,7 +24,7 @@ export async function POST(request: Request) {
       leadId: lead.id,
       statusToken: createStatusToken(lead.id, services.secret),
       eventId: `lead:${lead.id}`,
-      preview: !services.db,
+      preview: "db" in services ? !services.db : false,
     });
   });
 }

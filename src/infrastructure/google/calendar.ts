@@ -1,3 +1,4 @@
+import { meetingTitle } from "@/shared/meeting-title";
 import { z } from "zod";
 import type { BusyPeriod } from "@/domain/scheduling";
 import { AppError } from "@/application/CreateOrUpdateLead";
@@ -162,7 +163,7 @@ export class GoogleCalendar {
         method: "POST",
         body: JSON.stringify({
           id: data.eventId,
-          summary: `Bizgenix CRM demo — ${data.company}`,
+          summary: meetingTitle(data.company, data.start),
           description: `Live CRM walkthrough for ${data.fullName} at ${data.company}.\nLead reference: ${data.leadId}\nTo change this appointment, contact the organizer through this calendar invitation.`,
           start: { dateTime: data.start, timeZone: "Asia/Kolkata" },
           end: { dateTime: data.end, timeZone: "Asia/Kolkata" },

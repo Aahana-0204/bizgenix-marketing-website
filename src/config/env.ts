@@ -34,6 +34,30 @@ export const envSchema = z
     SCHEDULING_PROVIDER: z.enum(["google", "calcom"]).default("google"),
     GOOGLE_CLIENT_ID: optionalText,
     GOOGLE_CLIENT_SECRET: optionalText,
+    FATHOM_API_KEY: optionalText,
+    FATHOM_WEBHOOK_SECRET: z.preprocess(
+      (v) => (v === "" ? undefined : v),
+      z
+        .string()
+        .regex(/^whsec_[A-Za-z0-9+/]+={0,2}$/)
+        .optional(),
+    ),
+    LLM_PROVIDER: z
+      .enum(["openai", "openai-compatible", "anthropic"])
+      .default("openai"),
+    LLM_API_KEY: optionalText,
+    LLM_MODEL: optionalText,
+    LLM_BASE_URL: optionalUrl,
+    LLM_API_VERSION: optionalText,
+    SALES_EMAIL: z.preprocess(
+      (v) => (v === "" ? undefined : v),
+      z.email().optional(),
+    ),
+    GOOGLE_REDIRECT_URI: optionalUrl,
+    ADMIN_JWT_SECRET: z.preprocess(
+      (v) => (v === "" ? undefined : v),
+      z.string().min(32).optional(),
+    ),
     GOOGLE_CALENDAR_CREATE_MEET: z.enum(["true", "false"]).default("false"),
     GOOGLE_CALENDAR_HOST_EMAILS: z.preprocess(
       (v) => (v === "" ? undefined : v),
@@ -92,6 +116,14 @@ export const envSchema = z
         .regex(/^GTM-[A-Z0-9]+$/)
         .optional(),
     ),
+    MONGODB_URI: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .trim()
+        .regex(/^mongodb(?:\+srv)?:\/\//, "Use a MongoDB connection URI")
+        .optional(),
+    ),
     DATABASE_URL: optionalText,
     DIRECT_URL: optionalText,
     UPSTASH_REDIS_REST_URL: optionalUrl,
@@ -124,6 +156,12 @@ export const envSchema = z
     META_TEST_EVENT_CODE: optionalText,
   })
   .superRefine((env, ctx) => {
+    if (env.MONGODB_URI && env.SCHEDULING_PROVIDER !== "google")
+      ctx.addIssue({
+        code: "custom",
+        path: ["SCHEDULING_PROVIDER"],
+        message: "The MongoDB backend uses the sales-account Google provider",
+      });
     if (env.BOOKING_END_HOUR <= env.BOOKING_START_HOUR)
       ctx.addIssue({
         code: "custom",
@@ -156,8 +194,6 @@ export const envSchema = z
           "NEXT_PUBLIC_SITE_URL",
           "NEXT_PUBLIC_PRIVACY_URL",
           "NEXT_PUBLIC_TERMS_URL",
-          "DATABASE_URL",
-          "DIRECT_URL",
           "UPSTASH_REDIS_REST_URL",
           "UPSTASH_REDIS_REST_TOKEN",
           "RESEND_API_KEY",
@@ -168,16 +204,29 @@ export const envSchema = z
           "ROUTE_PRESENTER_EMAILS",
         ] as const
       ).forEach(require);
+      if (env.MONGODB_URI) {
+        require("ADMIN_JWT_SECRET");
+      } else {
+        require("DATABASE_URL");
+        require("DIRECT_URL");
+      }
       (env.SCHEDULING_PROVIDER === "google"
         ? ([
             "GOOGLE_CLIENT_ID",
             "GOOGLE_CLIENT_SECRET",
-            "GOOGLE_CALENDAR_HOST_EMAILS",
             "GOOGLE_CALENDAR_TOKEN_KEY",
-            "GOOGLE_CALENDAR_SETUP_SECRET",
           ] as const)
         : (["CALCOM_WEBHOOK_SECRET"] as const)
       ).forEach(require);
+      if (env.SCHEDULING_PROVIDER === "google") {
+        if (env.MONGODB_URI) {
+          require("SALES_EMAIL");
+          require("GOOGLE_REDIRECT_URI");
+        } else {
+          require("GOOGLE_CALENDAR_HOST_EMAILS");
+          require("GOOGLE_CALENDAR_SETUP_SECRET");
+        }
+      }
       if (env.SCHEDULING_PROVIDER === "calcom" && !env.CALCOM_PRESENTERS.length)
         ctx.addIssue({
           code: "custom",

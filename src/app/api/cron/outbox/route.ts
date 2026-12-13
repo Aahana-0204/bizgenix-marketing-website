@@ -5,6 +5,10 @@ import { safeEqual } from "@/lib/security";
 import { AppError } from "@/application/CreateOrUpdateLead";
 import { googleScheduling } from "@/composition/google-calendar";
 import { reportFailure } from "@/infrastructure/logger";
+import { mongoServices } from "@/composition/mongo";
+import { salesCalendar } from "@/infrastructure/admin/context";
+import { AdminMeetings } from "@/application/admin/meetings";
+import { schedulePostMeetings } from "@/application/post-meeting/pipeline";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 async function process(request: Request) {
@@ -17,6 +21,30 @@ async function process(request: Request) {
       )
     )
       throw new AppError(401, "Unauthorized.");
+    if (env.MONGODB_URI) {
+      const services = await mongoServices();
+      const postMeeting = await schedulePostMeetings(services.connection);
+      const pending = await services.models.MeetingOperation.find({
+        $or: [
+          { leaseExpiresAt: null },
+          { leaseExpiresAt: { $lt: new Date() } },
+        ],
+        updatedAt: { $lt: new Date(Date.now() - 120000) },
+      })
+        .sort({ createdAt: 1 })
+        .limit(1);
+      for (const operation of pending) {
+        try {
+          await new AdminMeetings(
+            services.connection,
+            salesCalendar(services.connection),
+          ).resume(operation._id);
+        } catch {
+          reportFailure("MONGO_CALENDAR_RECOVERY_FAILED", operation._id);
+        }
+      }
+      return json({ ...(await services.outbox.execute()), postMeeting });
+    }
     if (
       env.SCHEDULING_PROVIDER === "google" &&
       env.DATABASE_URL &&

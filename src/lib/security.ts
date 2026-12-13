@@ -1,8 +1,11 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 export const hash = (value: string) =>
   createHash("sha256").update(value).digest("hex");
-export const dedupeKey = (email: string, phone: string) =>
-  hash(`${email.trim().toLowerCase()}:${phone}`);
+export function dedupeKey(email: string, phone?: string) {
+  // Keep the optional argument compatible with legacy callers; email is identity.
+  void phone;
+  return hash(email.trim().toLowerCase());
+}
 export function safeEqual(a: string, b: string) {
   const left = Buffer.from(a);
   const right = Buffer.from(b);

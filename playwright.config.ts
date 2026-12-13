@@ -14,9 +14,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "node node_modules/next/dist/bin/next start --port 3100",
+    command: "node scripts/e2e-test-server.mjs",
     url: "http://localhost:3100",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120000,
     env: { APP_ENV: "preview", NEXT_PUBLIC_SITE_URL: "http://localhost:3100" },
   },

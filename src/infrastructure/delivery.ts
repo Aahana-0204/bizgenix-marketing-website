@@ -1,31 +1,46 @@
 import type { PrismaClient } from "@prisma/client";
 import { Resend } from "resend";
-import type { Delivery, Job, CrmGateway } from "@/domain/models";
+import type { Delivery, Job, CrmGateway, Lead, Booking } from "@/domain/models";
 import { env } from "@/config/server";
 import { recipients } from "@/config/routing";
 import { toLead } from "./prisma/repositories";
 import { hash } from "@/lib/security";
+export interface DeliveryPersistence {
+  getLead(id: string): Promise<Lead>;
+  getBooking(uid: string): Promise<Booking & { provider?: string }>;
+  setCrmId(id: string, crmId: string): Promise<void>;
+}
 export class ExternalDelivery implements Delivery {
+  private store: DeliveryPersistence;
   constructor(
-    private db: PrismaClient,
+    db: PrismaClient | DeliveryPersistence,
     private crm: CrmGateway,
-  ) {}
+  ) {
+    this.store =
+      "getLead" in db
+        ? db
+        : {
+            getLead: async (id) =>
+              toLead(await db.lead.findUniqueOrThrow({ where: { id } })),
+            getBooking: async (uid) =>
+              db.booking.findUniqueOrThrow({ where: { calBookingUid: uid } }),
+            setCrmId: async (id, crmLeadId) => {
+              await db.lead.update({
+                where: { id },
+                data: { crmLeadId, crmSyncedAt: new Date() },
+              });
+            },
+          };
+  }
   async send(job: Job) {
-    const row = await this.db.lead.findUniqueOrThrow({
-      where: { id: job.payload.leadId },
-    });
-    const lead = toLead(row);
+    if (!job.payload.leadId) throw new Error("LEAD_REQUIRED_FOR_DELIVERY");
+    const lead = await this.store.getLead(job.payload.leadId);
     const booking = job.payload.bookingUid
-      ? await this.db.booking.findUniqueOrThrow({
-          where: { calBookingUid: job.payload.bookingUid },
-        })
+      ? await this.store.getBooking(job.payload.bookingUid)
       : null;
     if (job.type === "CRM_UPSERT_LEAD") {
       const result = await this.crm.upsertLead(lead, job.idempotencyKey);
-      await this.db.lead.update({
-        where: { id: lead.id },
-        data: { crmLeadId: result.id, crmSyncedAt: new Date() },
-      });
+      await this.store.setCrmId(lead.id, result.id);
       return;
     }
     if (job.type === "CRM_UPDATE_BOOKING" && booking) {
@@ -35,10 +50,7 @@ export class ExternalDelivery implements Delivery {
           `ensure:${lead.dedupeKey}`,
         );
         lead.crmLeadId = result.id;
-        await this.db.lead.update({
-          where: { id: lead.id },
-          data: { crmLeadId: result.id, crmSyncedAt: new Date() },
-        });
+        await this.store.setCrmId(lead.id, result.id);
       }
       await this.crm.attachBooking(lead, booking, job.idempotencyKey);
       return;

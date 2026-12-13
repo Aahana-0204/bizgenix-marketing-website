@@ -3,6 +3,7 @@ import { AppError } from "@/application/CreateOrUpdateLead";
 import { reportFailure } from "./logger";
 import { env } from "@/config/server";
 import { isAllowedOrigin } from "./origin";
+import { AdminError } from "@/application/admin/errors";
 export function json(data: unknown, status = 200) {
   return Response.json(data, {
     status,
@@ -48,6 +49,18 @@ export async function handle(action: () => Promise<Response>) {
   try {
     return await action();
   } catch (error) {
+    if (error instanceof AdminError)
+      return json(
+        {
+          error: error.message,
+          code: error.code,
+          retryable: error.retryable,
+          ...(error.bookingPending !== undefined
+            ? { bookingPending: error.bookingPending }
+            : {}),
+        },
+        error.status,
+      );
     if (error instanceof ZodError)
       return json(
         {

@@ -19,7 +19,7 @@ export const site = {
   })),
   schedulingProvider: env.SCHEDULING_PROVIDER,
   bookingDuration: env.BOOKING_DURATION_MINUTES,
-  bookingHorizon: env.BOOKING_HORIZON_DAYS,
+  bookingHorizon: env.MONGODB_URI ? 90 : env.BOOKING_HORIZON_DAYS,
   bookingRules: {
     durationMinutes: env.BOOKING_DURATION_MINUTES,
     bufferMinutes: env.BOOKING_BUFFER_MINUTES,
@@ -27,7 +27,9 @@ export const site = {
     horizonDays: env.BOOKING_HORIZON_DAYS,
     startHour: env.BOOKING_START_HOUR,
     endHour: env.BOOKING_END_HOUR,
-    weekdays: env.BOOKING_WEEKDAYS.split(",").map(Number),
+    weekdays: env.MONGODB_URI
+      ? [0, 1, 2, 3, 4, 5, 6]
+      : env.BOOKING_WEEKDAYS.split(",").map(Number),
   },
   gtmId: env.NEXT_PUBLIC_GTM_ID,
   logo:
@@ -42,6 +44,6 @@ export const site = {
         ? ("jpg" as const)
         : null,
   dashboard: existsSync(join(process.cwd(), "public/product/dashboard.webp")),
-  preview: !env.DATABASE_URL,
+  preview: !env.MONGODB_URI && !env.DATABASE_URL,
 };
 export type PublicSite = typeof site;

@@ -28,6 +28,14 @@ export const valid = {
   consent: true,
 };
 describe("validation and identity", () => {
+  it("deduplicates normalized email independently of the phone number", () => {
+    expect(dedupeKey(" QA@example.test ", "+919876543210")).toBe(
+      dedupeKey("qa@example.test", "+919876543211"),
+    );
+    expect(dedupeKey("other@example.test")).not.toBe(
+      dedupeKey("qa@example.test"),
+    );
+  });
   it.each(["9876543210", "+91 98765 43210", "919876543210"])(
     "normalizes %s",
     (value) => expect(phoneSchema.parse(value)).toBe("+919876543210"),

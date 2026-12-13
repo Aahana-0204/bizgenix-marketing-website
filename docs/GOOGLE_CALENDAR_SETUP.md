@@ -1,4 +1,8 @@
-# Direct Google Calendar booking
+# Legacy per-host OAuth setup
+
+This document describes the old PostgreSQL/per-host integration. The `/api/calendar/google/connect`, `/api/calendar/google/callback` and `/calendar/setup` routes are legacy. They are not used for MongoDB availability, admin calendar checks or booking. For the single sales-account OAuth connection, shared host calendars and `/auth/google/callback`, follow the **Admin workspace (MongoDB)** section in [README.md](../README.md).
+
+## Direct Google Calendar booking (legacy)
 
 The landing page now defaults to **direct Google Calendar**, without Cal.com. Guests choose a live slot labelled with its host, `pranesh@bizgenix.ai` or `khushi@bizgenix.ai`, before entering their contact details. The four booking details are name, company, email, and mobile; the contact/privacy consent remains required.
 

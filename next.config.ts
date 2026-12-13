@@ -28,7 +28,9 @@ const csp = [
   "frame-ancestors 'none'",
 ].join("; ");
 const config: NextConfig = {
-  serverExternalPackages: ["pino", "@prisma/client"],
+  serverExternalPackages: ["pino", "@prisma/client", "mongoose"],
+  // Avoid launching one page-data worker per CPU on memory-limited machines.
+  experimental: { cpus: 2 },
   turbopack: {
     root: process.cwd(),
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
