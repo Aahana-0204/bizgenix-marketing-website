@@ -195,6 +195,10 @@
 .admin-dashboard-countdown {
   font-variant-numeric: tabular-nums;
 }
+.admin-meeting-over {
+  color: var(--muted);
+  border-style: dashed;
+}
 .admin-dashboard-join.primary {
   background: #047857;
   border-color: #047857;

@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock3, Video } from "lucide-react";
+import { Check, Clock3, Video } from "lucide-react";
 
 export default function MeetingJoinCountdown({
   startUtc,
+  endUtc,
+  status,
   meetLink,
   companyName,
   primary = false,
   joinLabel = "Join Meet",
 }: {
   startUtc: string;
+  endUtc: string;
+  status: string;
   meetLink?: string;
   companyName: string;
   primary?: boolean;
@@ -18,20 +22,38 @@ export default function MeetingJoinCountdown({
 }) {
   const [now, setNow] = useState(() => Date.now());
   const start = Date.parse(startUtc);
+  const end = Date.parse(endUtc);
+  const completed = ["completed", "transcribed", "analyzed"].includes(status);
   const remaining = Math.max(0, Math.ceil((start - now) / 1000));
 
   useEffect(() => {
-    if (!Number.isFinite(start) || start <= Date.now()) return;
+    if (!Number.isFinite(end) || completed || end <= Date.now()) return;
     // Recalculate from the timestamp so background tabs do not drift.
     const timer = window.setInterval(() => {
       const time = Date.now();
       setNow(time);
-      if (time >= start) window.clearInterval(timer);
+      if (time >= end) window.clearInterval(timer);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [start]);
+  }, [end, completed]);
 
-  if (!Number.isFinite(start) || !meetLink?.startsWith("https://")) {
+  if (completed || (Number.isFinite(end) && now >= end)) {
+    return (
+      <span
+        className="admin-dashboard-join admin-meeting-over"
+        role="status"
+        aria-label={`Meeting over for ${companyName}`}
+      >
+        <Check size={14} aria-hidden="true" /> Meeting over
+      </span>
+    );
+  }
+
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
+    !meetLink?.startsWith("https://")
+  ) {
     return <span className="admin-dashboard-no-meet">Link pending</span>;
   }
 

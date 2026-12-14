@@ -415,6 +415,8 @@ export default function Meetings() {
                       <MeetingJoinCountdown
                         key={m.startUtc}
                         startUtc={m.startUtc}
+                        endUtc={m.endUtc}
+                        status={m.status}
                         meetLink={m.meetLink}
                         companyName={
                           m.lead?.companyName || m.lead?.fullName || "meeting"

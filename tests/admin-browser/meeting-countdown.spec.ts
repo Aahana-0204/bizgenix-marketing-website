@@ -42,6 +42,11 @@ test("meetings list is latest scheduled first and unlocks Join now", async ({
   await expect(join).toBeVisible();
   await expect(join).toHaveAttribute("href", meetings[0].meetLink);
   await expect(join).toHaveAttribute("rel", "noopener noreferrer");
+  await page.clock.fastForward(Date.parse(meetings[0].endUtc) - starts[0]);
+  await expect(join).toHaveCount(0);
+  await expect(
+    firstRow.getByRole("status", { name: /^Meeting over/ }),
+  ).toHaveText("Meeting over");
   await page.screenshot({
     path: test.info().outputPath("meetings-join-now.png"),
     fullPage: true,
@@ -77,6 +82,14 @@ test("countdown unlocks Join Meet at start time without refreshing", async ({
         companyName: "QA-Missing link",
         meetLink: null,
       },
+      {
+        ...meeting,
+        _id: "QA-finished-early",
+        companyName: "QA-Finished early",
+        startUtc: new Date(now.getTime() - 30000).toISOString(),
+        endUtc: new Date(now.getTime() + 1800000).toISOString(),
+        status: "completed",
+      },
     ];
     await route.fulfill({ response, json: data });
   });
@@ -107,6 +120,18 @@ test("countdown unlocks Join Meet at start time without refreshing", async ({
     }),
   ).toHaveText("Starts in 1d 01:01:01");
   await expect(page.getByText("Link pending", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("status", {
+      name: "Meeting over for QA-Finished early",
+      exact: true,
+    }),
+  ).toHaveText("Meeting over");
+  await expect(
+    page.getByRole("link", {
+      name: "Join Meet for QA-Finished early",
+      exact: true,
+    }),
+  ).toHaveCount(0);
   await page.clock.fastForward(1000);
   await expect(countdown).toHaveText("Starts in 00:01:29");
   await page.clock.fastForward(89000);
@@ -117,6 +142,21 @@ test("countdown unlocks Join Meet at start time without refreshing", async ({
   await expect(join).toHaveAttribute("target", "_blank");
   await page.reload();
   await expect(join).toBeVisible();
+  await page.clock.fastForward(1800000);
+  await expect(join).toHaveCount(0);
+  await expect(
+    page.getByRole("status", {
+      name: "Meeting over for Example Company",
+      exact: true,
+    }),
+  ).toHaveText("Meeting over");
+  await page.reload();
+  await expect(
+    page.getByRole("status", {
+      name: "Meeting over for Example Company",
+      exact: true,
+    }),
+  ).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth + 1,

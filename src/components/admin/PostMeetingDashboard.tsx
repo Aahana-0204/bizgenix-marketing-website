@@ -312,6 +312,8 @@ export default function PostMeetingDashboard() {
                   <MeetingJoinCountdown
                     key={meeting.startUtc}
                     startUtc={meeting.startUtc}
+                    endUtc={meeting.endUtc}
+                    status={meeting.status}
                     meetLink={meeting.meetLink}
                     companyName={meeting.companyName}
                     primary={index === 0}
