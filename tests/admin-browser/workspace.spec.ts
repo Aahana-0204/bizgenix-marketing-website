@@ -110,25 +110,30 @@ test("light meetings design keeps real filters, Meet links and empty-state recov
     page.getByRole("region", { name: "Meetings filters" }),
   ).toHaveCSS("background-color", "rgb(255, 255, 255)");
   for (const name of [
-    "Date & time · IST",
+    "Date & time · IST ↓",
     "Company",
     "Client",
     "Host",
     "Status",
     "Verdict",
-    "Meet",
+    "Countdown / Meet",
     "Actions",
   ]) {
     await expect(
       page.getByRole("columnheader", { name, exact: true }),
     ).toBeAttached();
   }
-  const join = page.getByRole("link", {
-    name: "Join Google Meet for Example Company",
+  const countdown = page.getByRole("timer", {
+    name: "Time until meeting for Example Company",
     exact: true,
   });
-  await expect(join).toHaveAttribute("href", "https://meet.google.com/test");
-  await expect(join).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(countdown).toContainText("Starts in");
+  await expect(
+    page.getByRole("link", {
+      name: "Join now for Example Company",
+      exact: true,
+    }),
+  ).toHaveCount(0);
   await expect(
     page
       .getByRole("row")
@@ -137,6 +142,10 @@ test("light meetings design keeps real filters, Meet links and empty-state recov
       .nth(1),
   ).toHaveCSS("white-space", "normal");
   if (test.info().project.name === "desktop") {
+    await expect(page.locator(".admin-meetings-table")).toHaveCSS(
+      "overflow-x",
+      "auto",
+    );
     expect(
       await page
         .locator(".admin-meetings-table")

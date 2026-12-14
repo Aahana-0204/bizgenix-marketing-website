@@ -868,7 +868,7 @@
   border-radius: 0;
 }
 .admin-meetings-table table {
-  min-width: 900px;
+  min-width: 950px;
   table-layout: fixed;
 }
 .admin-app .admin-meetings-table :is(th, td) {
@@ -876,28 +876,36 @@
   overflow-wrap: anywhere;
 }
 .admin-meetings-table th:nth-child(1) {
-  width: 16%;
+  width: 14%;
 }
 .admin-meetings-table th:nth-child(2) {
-  width: 13%;
-}
-.admin-meetings-table th:nth-child(3) {
-  width: 17%;
-}
-.admin-meetings-table th:nth-child(4) {
-  width: 11%;
-}
-.admin-meetings-table th:nth-child(5) {
   width: 10%;
 }
+.admin-meetings-table th:nth-child(3) {
+  width: 14%;
+}
+.admin-meetings-table th:nth-child(4) {
+  width: 13%;
+}
+.admin-meetings-table th:nth-child(5) {
+  width: 8%;
+}
 .admin-meetings-table th:nth-child(6) {
-  width: 15%;
+  width: 12%;
 }
 .admin-meetings-table th:nth-child(7) {
-  width: 6%;
+  width: 17%;
 }
 .admin-meetings-table th:nth-child(8) {
   width: 12%;
+}
+.admin-meetings-table .admin-dashboard-join {
+  max-width: 100%;
+  font-size: 9px;
+  padding: 7px 8px;
+}
+.admin-meetings-table .admin-dashboard-countdown {
+  white-space: normal;
 }
 .admin-meetings-table td:nth-child(2),
 .admin-meetings-table td:nth-child(3) {
@@ -918,7 +926,7 @@
 }
 .admin-meeting-time {
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  white-space: normal;
 }
 .admin-app .admin-meetings-table .admin-meeting-time {
   font-size: 11px;
@@ -927,7 +935,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  white-space: nowrap;
+  white-space: normal;
 }
 .admin-host-avatar {
   display: inline-grid;

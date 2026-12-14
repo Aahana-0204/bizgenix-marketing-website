@@ -29,8 +29,11 @@ test("dashboard prioritizes live meetings, filters hosts and ranges, and follows
     name: "Join Meet for Example Company",
     exact: true,
   });
-  await expect(join).toHaveAttribute("href", "https://meet.google.com/test");
-  await expect(join).toHaveAttribute("rel", "noopener noreferrer");
+  const countdown = meetings.getByRole("timer", {
+    name: "Time until meeting for Example Company",
+  });
+  await expect(countdown).toContainText("Starts in");
+  await expect(join).toHaveCount(0);
   const hosts = page.getByRole("group", {
     name: "Filter upcoming meetings by host",
     exact: true,
@@ -48,7 +51,7 @@ test("dashboard prioritizes live meetings, filters hosts and ranges, and follows
     }),
   ).toBeVisible();
   await hosts.getByRole("button", { name: "All hosts", exact: true }).click();
-  await expect(join).toBeVisible();
+  await expect(countdown).toBeVisible();
   const rangeResponse = page.waitForResponse(
     (r) => r.url().includes("/api/admin/dashboard?") && r.status() === 200,
   );
@@ -88,7 +91,7 @@ test("dashboard prioritizes live meetings, filters hosts and ranges, and follows
     .getByRole("button", { name: "Refresh dashboard", exact: true })
     .click();
   await update;
-  await expect(join).toBeVisible();
+  await expect(countdown).toBeVisible();
   const audit = await new AxeBuilder({ page }).analyze();
   expect(
     audit.violations.filter(

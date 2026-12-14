@@ -192,6 +192,9 @@
   font-size: 10px;
   white-space: nowrap;
 }
+.admin-dashboard-countdown {
+  font-variant-numeric: tabular-nums;
+}
 .admin-dashboard-join.primary {
   background: #047857;
   border-color: #047857;

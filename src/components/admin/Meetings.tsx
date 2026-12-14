@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Plus, CalendarDays, Search, Video, ArrowUpRight } from "lucide-react";
+import { Plus, CalendarDays, Search, ArrowUpRight } from "lucide-react";
 import type {
   AdminHost,
   AdminLead,
@@ -14,6 +14,7 @@ import AvailabilityPicker from "./AvailabilityPicker";
 import MeetingAutomation, { Verdict } from "./MeetingAutomation";
 import MeetingDetailsCard, { MeetingTimeline } from "./MeetingDetailsCard";
 import { indiaDate } from "@/domain/scheduling";
+import MeetingJoinCountdown from "./MeetingJoinCountdown";
 
 export default function Meetings() {
   const searchParams = useSearchParams();
@@ -231,7 +232,7 @@ export default function Meetings() {
         <div>
           <span className="eyebrow">YOUR DEMO CALENDAR</span>
           <h1>Meetings</h1>
-          <p>Manage appointments, hosts and follow-through.</p>
+          <p>Latest scheduled meetings first. All times shown in IST.</p>
         </div>
         <button
           className="button"
@@ -351,13 +352,13 @@ export default function Meetings() {
           <table>
             <thead>
               <tr>
-                <th>Date & time · IST</th>
+                <th aria-sort="descending">Date & time · IST ↓</th>
                 <th>Company</th>
                 <th>Client</th>
                 <th>Host</th>
                 <th>Status</th>
                 <th>Verdict</th>
-                <th>Meet</th>
+                <th>Countdown / Meet</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -411,15 +412,16 @@ export default function Meetings() {
                   <td>
                     {m.meetLink &&
                     !["cancelled", "failed"].includes(m.status) ? (
-                      <a
-                        className="admin-meet-join"
-                        href={m.meetLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Join Google Meet for ${m.lead?.companyName || m.lead?.fullName || "meeting"}`}
-                      >
-                        <Video size={16} aria-hidden="true" />
-                      </a>
+                      <MeetingJoinCountdown
+                        key={m.startUtc}
+                        startUtc={m.startUtc}
+                        meetLink={m.meetLink}
+                        companyName={
+                          m.lead?.companyName || m.lead?.fullName || "meeting"
+                        }
+                        joinLabel="Join now"
+                        primary
+                      />
                     ) : (
                       <span
                         className="admin-muted"

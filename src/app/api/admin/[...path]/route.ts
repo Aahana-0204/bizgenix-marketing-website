@@ -418,7 +418,7 @@ async function dispatch(
           $facet: {
             count: [{ $count: "total" }],
             meetings: [
-              { $sort: { startUtc: -1 } },
+              { $sort: { startUtc: -1, createdAt: -1, _id: -1 } },
               { $skip: (filter.page - 1) * pageSize },
               { $limit: pageSize },
               {

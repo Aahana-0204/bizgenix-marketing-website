@@ -10,13 +10,13 @@ import {
   Settings2,
   TrendingUp,
   Users,
-  Video,
   RefreshCw,
   ShieldCheck,
   AlertTriangle,
   ChevronRight,
 } from "lucide-react";
 import { adminApi } from "./api";
+import MeetingJoinCountdown from "./MeetingJoinCountdown";
 import { indiaDate } from "@/domain/scheduling";
 type Counts = {
   interested: number;
@@ -309,21 +309,13 @@ export default function PostMeetingDashboard() {
                     <i aria-hidden="true">{initials(meeting.hostName)}</i>
                     {meeting.hostName}
                   </span>
-                  {meeting.meetLink?.startsWith("https://") ? (
-                    <a
-                      className={`admin-dashboard-join ${index === 0 ? "primary" : ""}`}
-                      href={meeting.meetLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Join Meet for ${meeting.companyName}`}
-                    >
-                      <Video size={14} /> Join Meet
-                    </a>
-                  ) : (
-                    <span className="admin-dashboard-no-meet">
-                      Link pending
-                    </span>
-                  )}
+                  <MeetingJoinCountdown
+                    key={meeting.startUtc}
+                    startUtc={meeting.startUtc}
+                    meetLink={meeting.meetLink}
+                    companyName={meeting.companyName}
+                    primary={index === 0}
+                  />
                 </li>
               ))}
             </ul>
