@@ -189,6 +189,21 @@
   font-size: 11px;
   line-height: 1.7;
 }
+.admin-calendar-steps {
+  padding-left: 20px;
+  margin: 12px 0;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.admin-calendar-steps li {
+  margin-bottom: 10px;
+  padding-left: 3px;
+  overflow-wrap: anywhere;
+}
+.admin-calendar-steps a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .admin-host-drawer .admin-days {
   gap: 7px;
 }

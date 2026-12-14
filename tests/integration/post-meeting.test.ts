@@ -40,6 +40,8 @@ import type {
 import type { FathomPayload } from "@/shared/post-meeting";
 import { indiaDate } from "@/domain/scheduling";
 import { composePrompt } from "@/shared/prompt-editor";
+import { MongoLeadRepository } from "@/infrastructure/mongodb/repositories";
+import { leadSchema } from "@/shared/schemas";
 vi.mock("server-only", () => ({}));
 vi.mock("@/infrastructure/logger", () => ({
   logger: { warn: vi.fn(), error: vi.fn() },
@@ -373,6 +375,39 @@ describe("Durable Fathom idempotency and matching", () => {
 });
 
 describe("End-time and thank-you delivery guarantees", () => {
+  it("sends once to the Work email captured by the booking form, not the sales or host email", async () => {
+    const f = await fixture();
+    const lead = await new MongoLeadRepository(connection).save(
+      leadSchema.parse({
+        kind: "DEMO_BOOKING",
+        full_name: "QA-Work Email Buyer",
+        company_name: "QA-Work Email Company",
+        work_email: "QA-Buyer@Example.test",
+        mobile: "9876543210",
+        consent: true,
+      }),
+      "QA-work-email-recipient",
+    );
+    await models.Meeting.updateOne(
+      { _id: f.meeting._id },
+      { $set: { leadId: lead.id } },
+    );
+    await queueThankYou(connection, f.meeting._id);
+    const send = vi.fn(async () => ({ id: "QA-work-email-delivery" }));
+    const sender = { from: "sales@example.test", send };
+    await sendThankYou(connection, f.meeting._id, sender);
+    await sendThankYou(connection, f.meeting._id, sender);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: "sales@example.test",
+        to: "qa-buyer@example.test",
+      }),
+      `thankyou:${f.meeting._id}`,
+    );
+    const saved = await models.Meeting.findById(f.meeting._id).orFail();
+    expect(saved.thankYouSentAt).toBeInstanceOf(Date);
+  });
   it("schedules one email after the end, excluding cancelled/future meetings", async () => {
     const f = await fixture();
     await Promise.all([

@@ -507,17 +507,74 @@ export default function Hosts() {
                 >
                   <h3>Calendar connection</h3>
                   <p>
-                    In the engineer&apos;s Google Calendar, open Settings and
-                    sharing. Add{" "}
-                    <strong>
-                      {sales?.email || "your sales Google account"}
-                    </strong>{" "}
-                    with <strong>See all event details</strong> permission, then
-                    test access below.
+                    Complete these steps once per engineer, using a computer.
                   </p>
+                  <ol
+                    className="admin-calendar-steps"
+                    aria-label="Calendar connection steps"
+                  >
+                    <li>
+                      Sign in to{" "}
+                      <a
+                        href="https://calendar.google.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Google Calendar
+                      </a>{" "}
+                      with the <strong>engineer&apos;s Google account</strong>.
+                    </li>
+                    <li>
+                      Under <strong>My calendars</strong>, find the
+                      engineer&apos;s calendar. Click its three-dot menu, then{" "}
+                      <strong>Settings and sharing</strong>.
+                    </li>
+                    <li>
+                      Open <strong>Shared with</strong> (sometimes called{" "}
+                      <strong>Share with specific people or groups</strong>),
+                      then click <strong>Add people and groups</strong>.
+                    </li>
+                    <li>
+                      Enter{" "}
+                      <strong>
+                        {sales?.email || "your sales Google account"}
+                      </strong>
+                      . Choose <strong>See event details</strong> (or{" "}
+                      <strong>See all event details</strong>), then click{" "}
+                      <strong>Send</strong>.
+                    </li>
+                    <li>
+                      Sign in to the <strong>sales account</strong>, open the
+                      calendar-sharing email, and click its link to add the
+                      engineer&apos;s calendar.
+                    </li>
+                    <li>
+                      In the engineer&apos;s calendar settings, open{" "}
+                      <strong>Integrate calendar</strong>. Copy{" "}
+                      <strong>Calendar ID</strong> into the Google Calendar ID
+                      field above.
+                    </li>
+                    <li>
+                      Return here and click{" "}
+                      <strong>Test calendar access</strong>. When it succeeds,
+                      click <strong>Save host</strong>.
+                    </li>
+                  </ol>
                   <p className="admin-muted">
-                    The sales account organizes the meeting and invites the
-                    engineer. Each engineer shares their calendar once.
+                    Connect the sales Google account below if prompted. The
+                    sales account organizes meetings and invites the engineer.
+                    If sharing is restricted, ask your Google Workspace
+                    administrator to allow it.
+                  </p>
+                  <p>
+                    <a
+                      className="admin-link"
+                      href="https://support.google.com/calendar/answer/37082?hl=en"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Google&apos;s calendar-sharing guide
+                    </a>
                   </p>
                   {sales && (!sales.connected || !sales.configured) && (
                     <p>

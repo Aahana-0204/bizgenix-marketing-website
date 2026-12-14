@@ -20,6 +20,12 @@ test("settings workspace saves real templates, inserts supported variables and p
   page,
 }) => {
   await openSettings(page);
+  await expect(
+    page.getByText(
+      "Recipient: the Work email the client entered when booking.",
+      { exact: false },
+    ),
+  ).toBeVisible();
   const subject = page.getByLabel("Subject", { exact: true }),
     body = page.getByRole("textbox", { name: "Email body", exact: true });
   const originalSubject = await subject.inputValue(),

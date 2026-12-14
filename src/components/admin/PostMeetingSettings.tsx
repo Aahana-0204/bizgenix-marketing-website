@@ -285,7 +285,10 @@ export default function PostMeetingSettings() {
             <Mail size={19} />
             <div>
               <h2 id="email-settings-title">Email templates</h2>
-              <p>Thank-you email sent once after a meeting ends</p>
+              <p>
+                Sent once after the meeting to the client&apos;s Work email from
+                the booking form.
+              </p>
             </div>
           </div>
           <div
@@ -338,6 +341,10 @@ export default function PostMeetingSettings() {
             }}
           >
             <h3>Thank-you email</h3>
+            <p className="admin-settings-caption">
+              Recipient: the Work email the client entered when booking. The
+              message is sent from your configured sales sender.
+            </p>
             <label>
               Subject
               <input
@@ -391,7 +398,7 @@ export default function PostMeetingSettings() {
                 <span className="admin-settings-avatar">A</span>
                 <div>
                   <strong>Bizgenix AI</strong>
-                  <small>To: Alex / Example Company</small>
+                  <small>To: alex@example.com (sample Work email)</small>
                 </div>
               </div>
               <strong>{preview(template.subject)}</strong>

@@ -19,6 +19,12 @@ test("tests an unsaved engineer calendar and saves disconnected details as inact
 }) => {
   await page.getByRole("button", { name: "Add host", exact: true }).click();
   const drawer = page.getByRole("dialog");
+  const steps = drawer.getByRole("list", { name: "Calendar connection steps" });
+  await expect(steps.getByRole("listitem")).toHaveCount(7);
+  await expect(steps).toContainText("engineer's Google account");
+  await expect(steps).toContainText("calendar-sharing email");
+  await expect(steps).toContainText("Integrate calendar");
+  await expect(steps).toContainText("sales@example.test");
   await drawer.getByLabel("Name", { exact: true }).fill("QA-Draft Engineer");
   const email = `qa-draft-${test.info().project.name}@example.test`;
   await drawer.getByLabel("Email", { exact: true }).fill(email);
