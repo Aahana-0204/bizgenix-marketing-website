@@ -9,6 +9,8 @@ import { mongoServices } from "@/composition/mongo";
 import { salesCalendar } from "@/infrastructure/admin/context";
 import { AdminMeetings } from "@/application/admin/meetings";
 import { schedulePostMeetings } from "@/application/post-meeting/pipeline";
+import { reconcileFathom } from "@/application/post-meeting/reconcile";
+import { FathomClient } from "@/infrastructure/fathom/client";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 async function process(request: Request) {
@@ -24,6 +26,18 @@ async function process(request: Request) {
     if (env.MONGODB_URI) {
       const services = await mongoServices();
       const postMeeting = await schedulePostMeetings(services.connection);
+      let fathom: unknown = { skipped: true };
+      if (env.FATHOM_API_KEY) {
+        try {
+          fathom = await reconcileFathom(
+            services.connection,
+            new FathomClient(env.FATHOM_API_KEY),
+          );
+        } catch {
+          reportFailure("FATHOM_RECONCILIATION_FAILED");
+          fathom = { error: "FATHOM_RECONCILIATION_FAILED" };
+        }
+      }
       const pending = await services.models.MeetingOperation.find({
         $or: [
           { leaseExpiresAt: null },
@@ -43,7 +57,17 @@ async function process(request: Request) {
           reportFailure("MONGO_CALENDAR_RECOVERY_FAILED", operation._id);
         }
       }
-      return json({ ...(await services.outbox.execute()), postMeeting });
+      const result = await services.outbox.execute();
+      await services.models.Setting.updateOne(
+        { key: "postMeetingWorker" },
+        {
+          $set: {
+            value: { lastRunAt: new Date(), ...result, postMeeting, fathom },
+          },
+        },
+        { upsert: true },
+      );
+      return json({ ...result, postMeeting, fathom });
     }
     if (
       env.SCHEDULING_PROVIDER === "google" &&

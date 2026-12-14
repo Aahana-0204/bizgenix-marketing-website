@@ -1,10 +1,60 @@
 import { transcriptSchema } from "@/shared/post-meeting";
+import { z } from "zod";
 import { JobFailure } from "@/application/JobFailure";
 export class FathomClient {
   constructor(
     private apiKey?: string,
     private http: typeof fetch = fetch,
   ) {}
+  async meetings(createdAfter: string, cursor?: string) {
+    if (!this.apiKey)
+      throw new JobFailure(
+        "FATHOM_NOT_CONFIGURED",
+        "Configure FATHOM_API_KEY.",
+        false,
+      );
+    const query = new URLSearchParams({
+      created_after: createdAfter,
+      include_transcript: "false",
+      include_summary: "false",
+    });
+    if (cursor) query.set("cursor", cursor);
+    let response: Response;
+    try {
+      response = await this.http(
+        `https://api.fathom.ai/external/v1/meetings?${query}`,
+        {
+          headers: { "X-Api-Key": this.apiKey },
+          cache: "no-store",
+          signal: AbortSignal.timeout(10000),
+        },
+      );
+    } catch {
+      throw new JobFailure(
+        "FATHOM_UNAVAILABLE",
+        "Fathom meeting listing could not be reached.",
+      );
+    }
+    if (!response.ok)
+      throw new JobFailure(
+        `FATHOM_HTTP_${response.status}`,
+        `Fathom meeting listing returned HTTP ${response.status}.`,
+        response.status === 429 || response.status >= 500,
+      );
+    try {
+      return z
+        .object({
+          items: z.array(z.unknown()).max(1000),
+          next_cursor: z.string().max(10000).nullable(),
+        })
+        .parse(await response.json());
+    } catch {
+      throw new JobFailure(
+        "FATHOM_INVALID_RESPONSE",
+        "Fathom returned an invalid meetings page.",
+      );
+    }
+  }
   async transcript(recordingId: string) {
     if (!this.apiKey)
       throw new JobFailure(

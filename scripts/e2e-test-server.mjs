@@ -12,6 +12,7 @@ const server = spawn(
     stdio: "inherit",
     env: {
       ...process.env,
+      LOCAL_OUTBOX_WORKER: "false",
       APP_ENV: "preview",
       MONGODB_URI: replica.getUri("QA_full_website_e2e"),
       DATABASE_URL: "",

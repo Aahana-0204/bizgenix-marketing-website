@@ -35,6 +35,7 @@ export const envSchema = z
     GOOGLE_CLIENT_ID: optionalText,
     GOOGLE_CLIENT_SECRET: optionalText,
     FATHOM_API_KEY: optionalText,
+    LOCAL_OUTBOX_WORKER: z.enum(["true", "false"]).default("false"),
     FATHOM_WEBHOOK_SECRET: z.preprocess(
       (v) => (v === "" ? undefined : v),
       z

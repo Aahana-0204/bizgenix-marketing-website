@@ -134,6 +134,7 @@ const server = spawn(
     windowsHide: true,
     env: {
       ...process.env,
+      LOCAL_OUTBOX_WORKER: "false",
       APP_ENV: "preview",
       MONGODB_URI: uri,
       ADMIN_JWT_SECRET: "browser-only-admin-secret-at-least-32-characters",

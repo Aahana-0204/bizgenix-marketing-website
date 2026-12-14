@@ -42,6 +42,7 @@ import { indiaDate } from "@/domain/scheduling";
 import { composePrompt } from "@/shared/prompt-editor";
 import { MongoLeadRepository } from "@/infrastructure/mongodb/repositories";
 import { leadSchema } from "@/shared/schemas";
+import { reconcileFathom } from "@/application/post-meeting/reconcile";
 vi.mock("server-only", () => ({}));
 vi.mock("@/infrastructure/logger", () => ({
   logger: { warn: vi.fn(), error: vi.fn() },
@@ -375,6 +376,70 @@ describe("Durable Fathom idempotency and matching", () => {
 });
 
 describe("End-time and thank-you delivery guarantees", () => {
+  it("automatically discovers a missed webhook, resumes pagination and deduplicates later webhook delivery", async () => {
+    const f = await fixture();
+    const now = new Date();
+    const meetings = vi
+      .fn()
+      .mockResolvedValueOnce({ items: [f.payload], next_cursor: "QA-next" })
+      .mockResolvedValue({ items: [f.payload], next_cursor: null });
+    await Promise.all([
+      reconcileFathom(connection, { meetings }, now),
+      reconcileFathom(connection, { meetings }, now),
+    ]);
+    expect(meetings).toHaveBeenCalledTimes(1);
+    expect(await models.FathomRecording.countDocuments()).toBe(1);
+    expect(await models.FathomEvent.countDocuments()).toBe(0);
+    expect(
+      await models.OutboxJob.countDocuments({ type: "FATHOM_INGEST" }),
+    ).toBe(1);
+    await reconcileFathom(
+      connection,
+      { meetings },
+      new Date(now.getTime() + 60001),
+    );
+    expect(meetings.mock.calls[1][1]).toBe("QA-next");
+    await receiveFathom(
+      connection,
+      "QA-later-real-delivery",
+      JSON.stringify(f.payload),
+    );
+    expect(
+      await models.OutboxJob.countDocuments({ type: "FATHOM_INGEST" }),
+    ).toBe(1);
+    expect(await models.FathomEvent.countDocuments()).toBe(1);
+    await f.ingest();
+    expect((await models.Meeting.findById(f.meeting._id))!.status).toBe(
+      "transcribed",
+    );
+    expect(
+      await models.OutboxJob.countDocuments({ type: "ANALYZE_MEETING" }),
+    ).toBe(1);
+    expect(
+      await models.OutboxJob.countDocuments({ type: "THANK_YOU_EMAIL" }),
+    ).toBe(1);
+  });
+  it("releases the reconciliation lease on provider failure and retries without losing the page", async () => {
+    const now = new Date();
+    const meetings = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new JobFailure("FATHOM_HTTP_429", "QA rate limited"),
+      )
+      .mockResolvedValue({ items: [], next_cursor: null });
+    await expect(
+      reconcileFathom(connection, { meetings }, now),
+    ).rejects.toMatchObject({ code: "FATHOM_HTTP_429" });
+    const state = await models.Setting.findOne({ key: "fathomApiSync" });
+    expect(state!.value).not.toHaveProperty("leaseToken");
+    expect(state!.value).toHaveProperty("lastErrorCode", "FATHOM_HTTP_429");
+    await reconcileFathom(
+      connection,
+      { meetings },
+      new Date(now.getTime() + 60001),
+    );
+    expect(meetings).toHaveBeenCalledTimes(2);
+  });
   it("sends once to the Work email captured by the booking form, not the sales or host email", async () => {
     const f = await fixture();
     const lead = await new MongoLeadRepository(connection).save(

@@ -109,6 +109,23 @@ describe("Analysis JSON contract", () => {
   });
 });
 describe("Fathom transcript client", () => {
+  it("lists recordings with documented date and cursor parameters", async () => {
+    const http = vi.fn<typeof fetch>(async () =>
+      Response.json({ items: [], next_cursor: null }),
+    );
+    await new FathomClient("QA-key", http).meetings(
+      "2026-12-01T00:00:00Z",
+      "QA-cursor",
+    );
+    const url = new URL(String(http.mock.calls[0][0]));
+    expect(url.origin + url.pathname).toBe(
+      "https://api.fathom.ai/external/v1/meetings",
+    );
+    expect(url.searchParams.get("created_after")).toBe("2026-12-01T00:00:00Z");
+    expect(url.searchParams.get("cursor")).toBe("QA-cursor");
+    expect(url.searchParams.get("include_transcript")).toBe("false");
+    expect(http.mock.calls[0][1]?.headers).toEqual({ "X-Api-Key": "QA-key" });
+  });
   it("distinguishes a successfully returned empty transcript from unavailable content", async () => {
     const empty = new FathomClient("QA-key", async () =>
       Response.json({ transcript: [] }),
