@@ -152,7 +152,12 @@ async function submitDetails(
   await dialog.getByLabel("Company name").fill("Example Co");
   await dialog.getByLabel("Work email").fill("guest@example.test");
   await dialog.getByLabel("Mobile (+91)", { exact: false }).fill("9876543210");
-  await dialog.getByRole("checkbox").check();
+  await dialog
+    .getByRole("checkbox", { name: /I agree to be contacted/ })
+    .check();
+  await dialog
+    .getByRole("checkbox", { name: /I understand the demo is free/ })
+    .check();
   const captured = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === "/api/leads" &&

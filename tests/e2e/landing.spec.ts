@@ -20,7 +20,10 @@ async function fillContactDetails(page: Page) {
   await page.getByLabel("Full name").fill("Test Person");
   await page.getByLabel("Work email").fill("browser@example.test");
   await page.getByLabel("Mobile (+91)", { exact: false }).fill("9876543210");
-  await page.getByRole("checkbox").check();
+  await page.getByRole("checkbox", { name: /I agree to be contacted/ }).check();
+  await page
+    .getByRole("checkbox", { name: /I understand the demo is free/ })
+    .check();
 }
 async function mockAvailability(page: Page) {
   await page.route("**/api/availability?**", async (route) => {

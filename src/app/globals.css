@@ -4512,6 +4512,25 @@ h2 {
   border-color: #047857;
   color: #065f46;
 }
+.google-calendar .calendar-engineer-slots .calendar-slot--booked,
+.google-calendar .calendar-engineer-slots .calendar-slot--booked:hover {
+  flex-direction: column;
+  gap: 2px;
+  background: #fef2f2;
+  border-color: #f0b4b4;
+  color: #991b1b;
+  cursor: not-allowed;
+  opacity: 1;
+}
+.google-calendar .calendar-slot--booked span {
+  color: inherit;
+  font-size: 9px;
+}
+.google-calendar .calendar-empty--unavailable {
+  background: #fef2f2;
+  border: 1px solid #f0b4b4;
+  color: #991b1b;
+}
 .google-calendar .calendar-timezone {
   font-size: 9px;
   gap: 5px;

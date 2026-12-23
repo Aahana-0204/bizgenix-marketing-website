@@ -13,6 +13,7 @@ type Slot = {
   presenter: string;
   endAt?: string;
   hostName?: string;
+  booked?: boolean;
 };
 
 function isSlot(value: unknown): value is Slot {
@@ -37,10 +38,17 @@ function parseSlots(value: unknown): Slot[] {
     value === null ||
     !("slots" in value) ||
     !Array.isArray(value.slots) ||
-    !value.slots.every(isSlot)
+    !value.slots.every(isSlot) ||
+    ("bookedSlots" in value &&
+      (!Array.isArray(value.bookedSlots) || !value.bookedSlots.every(isSlot)))
   )
     throw new Error("We couldn’t read the available times. Please try again.");
-  return value.slots;
+  const bookedSlots =
+    "bookedSlots" in value ? (value.bookedSlots as Slot[]) : [];
+  return [
+    ...value.slots.map((slot) => ({ ...slot, booked: false })),
+    ...bookedSlots.map((slot) => ({ ...slot, booked: true })),
+  ].sort((a, b) => a.startAt.localeCompare(b.startAt));
 }
 
 const timeLabel = (value: string) =>
@@ -184,7 +192,7 @@ export default function GoogleCalendarSlots({
   }, [date, retry]);
 
   async function confirm(result: LeadResult) {
-    if (!selected || confirming.current) return;
+    if (!selected || selected.booked || confirming.current) return;
     confirming.current = true;
     setBooking(true);
     setError("");
@@ -218,13 +226,21 @@ export default function GoogleCalendarSlots({
         if (!held && (response.status === 409 || response.status === 422)) {
           setPending(false);
           setSlots((current) =>
-            current.filter(
-              (slot) =>
-                slot.startAt !== selected.startAt ||
-                slot.presenter !== selected.presenter,
-            ),
+            response.status === 409
+              ? current.map((slot) =>
+                  slot.startAt === selected.startAt &&
+                  slot.presenter === selected.presenter
+                    ? { ...slot, booked: true }
+                    : slot,
+                )
+              : current.filter(
+                  (slot) =>
+                    slot.startAt !== selected.startAt ||
+                    slot.presenter !== selected.presenter,
+                ),
           );
           setSelected(null);
+          setStep(1);
           onStepChange(1);
         } else {
           setPending(
@@ -287,7 +303,7 @@ export default function GoogleCalendarSlots({
   }
 
   function continueToDetails() {
-    if (!selected) return;
+    if (!selected || selected.booked) return;
     if (lead) {
       void confirm(lead);
       return;
@@ -511,6 +527,15 @@ export default function GoogleCalendarSlots({
                 </div>
               ) : slots.length ? (
                 <div className="calendar-engineer-groups">
+                  {slots.every((slot) => slot.booked) && (
+                    <p
+                      className="calendar-empty calendar-empty--unavailable"
+                      role="status"
+                    >
+                      No available times on this date. Please choose another
+                      day.
+                    </p>
+                  )}
                   {hostGroups.map((group) => (
                     <section
                       className="calendar-engineer-group"
@@ -527,19 +552,20 @@ export default function GoogleCalendarSlots({
                         {group.slots.map((slot) => (
                           <button
                             key={`${slot.startAt}:${slot.presenter}`}
-                            className="calendar-slot"
-                            aria-label={`${timeLabel(slot.startAt)} with ${group.name}`}
+                            className={`calendar-slot${slot.booked ? " calendar-slot--booked" : ""}`}
+                            aria-label={`${timeLabel(slot.startAt)} with ${group.name}${slot.booked ? " — Booked" : ""}`}
                             aria-pressed={
                               selected?.startAt === slot.startAt &&
                               selected.presenter === slot.presenter
                             }
-                            disabled={pending || booking}
+                            disabled={slot.booked || pending || booking}
                             onClick={() => {
                               setSelected(slot);
                               setError("");
                             }}
                           >
                             <strong>{timeLabel(slot.startAt)}</strong>
+                            {slot.booked && <span>Booked</span>}
                           </button>
                         ))}
                       </div>
@@ -547,7 +573,10 @@ export default function GoogleCalendarSlots({
                   ))}
                 </div>
               ) : (
-                <p className="calendar-empty" role="status">
+                <p
+                  className="calendar-empty calendar-empty--unavailable"
+                  role="status"
+                >
                   No available times on this date. Please choose another day.
                 </p>
               )}

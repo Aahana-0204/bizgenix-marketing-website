@@ -104,6 +104,13 @@ describe("automatic slots for a connected host", () => {
         presenter: "pranesh@bizgenix.ai",
       });
       expect(slots).toHaveLength(12);
+      const overview = await scheduler.availabilityOverview("2026-10-26");
+      expect(overview.slots).toEqual(slots);
+      expect(overview.bookedSlots).toHaveLength(3);
+      expect(overview.bookedSlots).toContainEqual({
+        startAt: "2026-10-26T07:30:00.000Z",
+        presenter: "pranesh@bizgenix.ai",
+      });
     } finally {
       vi.useRealTimers();
     }

@@ -85,8 +85,11 @@ export class GoogleScheduling {
     return available;
   }
   async availability(date: string) {
+    return (await this.availabilityOverview(date)).slots;
+  }
+  async availabilityOverview(date: string) {
     const candidates = candidateSlots(date, this.rules);
-    if (!candidates.length) return [];
+    if (!candidates.length) return { slots: [], bookedSlots: [] };
     const hosts = await this.hostAvailability(date);
     const holds = await this.db.calendarReservation.findMany({
       where: {
@@ -95,7 +98,7 @@ export class GoogleScheduling {
         endAt: { gt: new Date(`${date}T00:00:00+05:30`) },
       },
     });
-    return hosts
+    const allSlots = hosts
       .flatMap((host) => {
         const hostHolds = holds
           .filter((reservation) => reservation.presenter === host.email)
@@ -103,17 +106,25 @@ export class GoogleScheduling {
             start: reservation.startAt.toISOString(),
             end: reservation.endAt.toISOString(),
           }));
-        return candidates
-          .filter((slot) =>
-            isFree(slot, [...host.busy, ...hostHolds], this.rules),
-          )
-          .map((startAt) => ({ startAt, presenter: host.email }));
+        return candidates.map((startAt) => ({
+          startAt,
+          presenter: host.email,
+          booked: !isFree(startAt, [...host.busy, ...hostHolds], this.rules),
+        }));
       })
       .sort(
         (a, b) =>
           Date.parse(a.startAt) - Date.parse(b.startAt) ||
           a.presenter.localeCompare(b.presenter),
       );
+    return {
+      slots: allSlots
+        .filter((slot) => !slot.booked)
+        .map(({ startAt, presenter }) => ({ startAt, presenter })),
+      bookedSlots: allSlots
+        .filter((slot) => slot.booked)
+        .map(({ startAt, presenter }) => ({ startAt, presenter })),
+    };
   }
   async reconcilePending() {
     // Recover abandoned/ambiguous requests without expiring a potentially real booking.

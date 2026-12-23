@@ -41,7 +41,10 @@ async function details(page: Page) {
   await page.getByLabel("Full name").fill("QA-Guest");
   await page.getByLabel("Work email").fill("qa-browser@example.test");
   await page.getByLabel("Mobile (+91)", { exact: false }).fill("9876543210");
-  await page.getByRole("checkbox").check();
+  await page.getByRole("checkbox", { name: /I agree to be contacted/ }).check();
+  await page
+    .getByRole("checkbox", { name: /I understand the demo is free/ })
+    .check();
 }
 test("QA-18/23/24 confirmation IST, stale-slot UX and double click", async ({
   page,

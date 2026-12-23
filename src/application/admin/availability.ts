@@ -108,6 +108,7 @@ export class AdminAvailability {
       ...(hostId ? { _id: hostId } : {}),
     }).lean();
     const slots: AdminSlot[] = [],
+      bookedSlots: AdminSlot[] = [],
       issues: {
         hostId: string;
         hostName: string;
@@ -187,6 +188,12 @@ export class AdminAvailability {
             )
           )
             slots.push({ ...slot, hostId: host._id, hostName: host.name });
+          else
+            bookedSlots.push({
+              ...slot,
+              hostId: host._id,
+              hostName: host.name,
+            });
       }
     }
     slots.sort(
@@ -194,6 +201,6 @@ export class AdminAvailability {
         a.startUtc.localeCompare(b.startUtc) ||
         a.hostName.localeCompare(b.hostName),
     );
-    return { slots, issues, timezone: "Asia/Kolkata" };
+    return { slots, bookedSlots, issues, timezone: "Asia/Kolkata" };
   }
 }

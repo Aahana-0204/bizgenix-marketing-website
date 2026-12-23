@@ -29,10 +29,13 @@ export default function DetailsForm({
   onSuccess: (result: LeadResult, data: ValidLead) => void;
 }) {
   const [failure, setFailure] = useState("");
+  const [paidSoftwareAcknowledged, setPaidSoftwareAcknowledged] =
+    useState(false);
   const {
     register,
     control,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<LeadInput, unknown, ValidLead>({
     resolver: zodResolver(leadSchema),
@@ -47,7 +50,10 @@ export default function DetailsForm({
       mobile: "",
     },
   });
+  const canContinue =
+    watch("consent") && (kind !== "demo" || paidSoftwareAcknowledged);
   async function submit(data: ValidLead) {
+    if (!canContinue) return;
     setFailure("");
     try {
       const response = await fetch("/api/leads", {
@@ -227,13 +233,34 @@ export default function DetailsForm({
           {error("consent")}
         </p>
       )}
+      {kind === "demo" && (
+        <div className="consent-field">
+          <input
+            type="checkbox"
+            id="paid-software-acknowledgement"
+            checked={paidSoftwareAcknowledged}
+            onChange={(event) =>
+              setPaidSoftwareAcknowledged(event.target.checked)
+            }
+            required
+            aria-required="true"
+          />
+          <label htmlFor="paid-software-acknowledgement">
+            I understand the demo is free, but GetCRM is a paid software.
+          </label>
+        </div>
+      )}
       <div role="alert" aria-live="polite">
         {failure && <p className="form-alert">{failure}</p>}
       </div>
       <p className="form-helper">{copy.helper}</p>
       <button
         className="button form-submit"
-        disabled={isSubmitting || (config.production && !config.privacyUrl)}
+        disabled={
+          !canContinue ||
+          isSubmitting ||
+          (config.production && !config.privacyUrl)
+        }
         type="submit"
       >
         {isSubmitting

@@ -29,26 +29,32 @@ export async function GET(request: Request) {
         services.connection,
         salesCalendar(services.connection),
       ).list(from, to);
-      if (!result.slots.length && result.issues.length)
+      if (
+        !result.slots.length &&
+        !result.bookedSlots.length &&
+        result.issues.length
+      )
         throw new AdminError(
           422,
           "CALENDAR_NOT_SHARED",
           result.issues.map((i) => i.message).join(" "),
         );
       const hosts = await services.models.Host.find().lean();
-      const slots = result.slots.map((s) => ({
+      const publicSlot = (s: (typeof result.slots)[number]) => ({
         ...s,
         startAt: s.startUtc,
         endAt: s.endUtc,
         presenter: hosts.find((h) => h._id === s.hostId)!.email,
-      }));
+      });
+      const slots = result.slots.map(publicSlot);
+      const bookedSlots = result.bookedSlots.map(publicSlot);
       const groups = Object.entries(
         Object.groupBy(slots, (s) => s.startAt),
       ).map(([startAt, availableHosts]) => ({
         startAt,
         hosts: availableHosts,
       }));
-      return json({ ...result, slots, groups });
+      return json({ ...result, slots, bookedSlots, groups });
     }
     const query = z
       .object({ date: z.iso.date() })
@@ -60,7 +66,7 @@ export async function GET(request: Request) {
         429,
         "Too many calendar checks. Please try again in a few minutes.",
       );
-    const slots = await googleScheduling().availability(query.date);
-    return json({ slots, timezone: "Asia/Kolkata" });
+    const result = await googleScheduling().availabilityOverview(query.date);
+    return json({ ...result, timezone: "Asia/Kolkata" });
   });
 }

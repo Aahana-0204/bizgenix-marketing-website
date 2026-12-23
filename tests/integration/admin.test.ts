@@ -301,6 +301,33 @@ describe("Admin calendar lifecycle on a replica set", () => {
     expect(old.startUtc.toISOString()).toBe(original!.startUtc.toISOString());
     expect(await models.MeetingOperation.countDocuments()).toBe(1);
   });
+  it("returns booked times separately and leaves another host bookable at the same time", async () => {
+    const f = await fixture();
+    await f.create();
+    const date = f.slots[0].startUtc.slice(0, 10);
+    const result = await new AdminAvailability(connection, f.calendar).list(
+      date,
+      date,
+    );
+    expect(result.bookedSlots).toContainEqual(
+      expect.objectContaining({
+        startUtc: f.slots[0].startUtc,
+        hostId: f.hosts[0]._id,
+      }),
+    );
+    expect(result.slots).not.toContainEqual(
+      expect.objectContaining({
+        startUtc: f.slots[0].startUtc,
+        hostId: f.hosts[0]._id,
+      }),
+    );
+    expect(result.slots).toContainEqual(
+      expect.objectContaining({
+        startUtc: f.slots[0].startUtc,
+        hostId: f.hosts[1]._id,
+      }),
+    );
+  });
   it("reads changed host duration and time-off settings without redeploy", async () => {
     const f = await fixture(),
       date = f.slots[0].startUtc.slice(0, 10),

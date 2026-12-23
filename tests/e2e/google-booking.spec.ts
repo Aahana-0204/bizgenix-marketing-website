@@ -46,7 +46,24 @@ async function fillDetails(page: Page) {
   await page.getByLabel("Full name").fill("Test Guest");
   await page.getByLabel("Work email").fill("calendar-ui@example.test");
   await page.getByLabel("Mobile (+91)", { exact: false }).fill("9876543210");
-  await page.getByRole("checkbox").check();
+  const submit = page.locator(".form-submit");
+  const contact = page.getByRole("checkbox", {
+    name: /I agree to be contacted/,
+  });
+  const paidSoftware = page.getByRole("checkbox", {
+    name: "I understand the demo is free, but GetCRM is a paid software.",
+  });
+  await expect(submit).toBeDisabled();
+  await contact.check();
+  await expect(submit).toBeDisabled();
+  await contact.uncheck();
+  await paidSoftware.check();
+  await expect(submit).toBeDisabled();
+  await contact.check();
+  await expect(submit).toBeEnabled();
+  await paidSoftware.uncheck();
+  await expect(submit).toBeDisabled();
+  await paidSoftware.check();
 }
 
 async function selectFirstSlot(page: Page) {
