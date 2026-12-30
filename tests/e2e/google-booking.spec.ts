@@ -1,21 +1,50 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-async function openCalendar(page: Page) {
+async function openBooking(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Reject", exact: true }).click();
   await page.getByRole("button", { name: "Book Free Demo" }).first().click();
   await expect(
-    page.getByRole("heading", { name: "Choose an open time." }),
+    page.getByRole("heading", { name: "Your contact details" }),
   ).toBeVisible();
 }
 
+async function continueToCalendar(page: Page) {
+  await page.getByRole("button", { name: "Continue to choose a time" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Choose an open time." }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Details saved. Now choose a time."),
+  ).toBeVisible();
+}
+
+/** Every date from the request's `from` to `to`, as YYYY-MM-DD. */
+function requestedDates(url: string) {
+  const params = new URL(url).searchParams;
+  const to = params.get("to")!;
+  const dates: string[] = [];
+  for (
+    let day = new Date(`${params.get("from")}T12:00:00Z`);
+    day.toISOString().slice(0, 10) <= to;
+    day.setUTCDate(day.getUTCDate() + 1)
+  )
+    dates.push(day.toISOString().slice(0, 10));
+  return dates;
+}
+const isWeekend = (date: string) =>
+  [0, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay());
+
+/** Weekday slots for each requested date, like the live sales calendar. */
 async function mockAvailability(page: Page) {
   await page.route("**/api/availability?**", async (route) => {
-    const date = new URL(route.request().url()).searchParams.get("date");
+    const dates = requestedDates(route.request().url()).filter(
+      (date) => !isWeekend(date),
+    );
     await route.fulfill({
       json: {
-        slots: [
+        slots: dates.flatMap((date) => [
           {
             startAt: new Date(`${date}T10:30:00+05:30`).toISOString(),
             presenter: "khushi@bizgenix.ai",
@@ -24,7 +53,7 @@ async function mockAvailability(page: Page) {
             startAt: new Date(`${date}T11:00:00+05:30`).toISOString(),
             presenter: "pranesh@bizgenix.ai",
           },
-        ],
+        ]),
         timezone: "Asia/Kolkata",
       },
     });
@@ -66,18 +95,11 @@ async function fillDetails(page: Page) {
   await paidSoftware.check();
 }
 
-async function selectFirstSlot(page: Page) {
-  await page
-    .getByRole("group", { name: "Available appointment times" })
-    .getByRole("button")
-    .first()
-    .click();
-  await page.getByRole("button", { name: /Continue with Engineer 1/ }).click();
-}
-
-test("guests choose a host slot before entering details and retry a taken slot", async ({
+test("guests enter details before choosing a host slot and retry a taken slot", async ({
   page,
 }) => {
+  // Covers details, calendar, an accessibility audit and a retry in one run.
+  test.slow();
   await mockAvailability(page);
   const requests: { startAt: string; presenter: string }[] = [];
   await page.route("**/api/bookings", async (route) => {
@@ -102,7 +124,12 @@ test("guests choose a host slot before entering details and retry a taken slot",
       });
   });
 
-  await openCalendar(page);
+  await openBooking(page);
+  await expect(page.getByRole("region", { name: "Choose a date" })).toHaveCount(
+    0,
+  );
+  await fillDetails(page);
+  await continueToCalendar(page);
   await expect(
     page.getByRole("button", { name: /10:30 am with Engineer 1/i }),
   ).toBeVisible();
@@ -131,19 +158,16 @@ test("guests choose a host slot before entering details and retry a taken slot",
     .analyze();
   expect(audit.violations).toEqual([]);
 
-  await selectFirstSlot(page);
-  await fillDetails(page);
-  await page.getByRole("button", { name: /Book with Engineer 1/ }).click();
+  await page.getByRole("button", { name: "Book this time" }).click();
   await expect(page.getByRole("alert")).toContainText("just taken");
   await expect(
     page.getByRole("region", { name: "Choose a date" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /10:30 am with Engineer 1 — Booked/i }),
+  ).toBeDisabled();
 
-  await page
-    .getByRole("group", { name: "Available appointment times" })
-    .getByRole("button")
-    .first()
-    .click();
+  await page.getByRole("button", { name: /11:00 am with Engineer 2/i }).click();
   await page.getByRole("button", { name: "Book this time" }).click();
   await expect(
     page.getByRole("heading", { name: "You’re booked." }),
@@ -154,6 +178,119 @@ test("guests choose a host slot before entering details and retry a taken slot",
   expect(requests).toHaveLength(2);
   expect(requests[0].presenter).toBe("khushi@bizgenix.ai");
   expect(requests[1].presenter).toBe("pranesh@bizgenix.ai");
+});
+
+test("only days with a free slot can be chosen and the first one opens", async ({
+  page,
+}) => {
+  let fullyBooked = "";
+  const requests: string[] = [];
+  await page.route("**/api/availability?**", async (route) => {
+    requests.push(route.request().url());
+    const weekdays = requestedDates(route.request().url()).filter(
+      (date) => !isWeekend(date),
+    );
+    // The first open weekday has only a booked slot left.
+    fullyBooked ||= weekdays[0];
+    const slot = (date: string) => ({
+      startAt: new Date(`${date}T10:30:00+05:30`).toISOString(),
+      presenter: "khushi@bizgenix.ai",
+    });
+    await route.fulfill({
+      json: {
+        slots: weekdays.filter((date) => date !== fullyBooked).map(slot),
+        bookedSlots: weekdays.filter((date) => date === fullyBooked).map(slot),
+        timezone: "Asia/Kolkata",
+      },
+    });
+  });
+  await page.route("**/api/leads", (route) =>
+    route.fulfill({
+      json: {
+        leadId: "test-lead",
+        statusToken: "test-token",
+        eventId: "lead:test-lead",
+        preview: false,
+      },
+    }),
+  );
+  await openBooking(page);
+  await fillDetails(page);
+  await continueToCalendar(page);
+  const days = page.locator(".calendar-day");
+  const chosen = page.locator('.calendar-day[aria-pressed="true"]');
+  await expect(chosen).toHaveCount(1);
+  // One request covers the whole visible month.
+  const first = new URL(requests[0]).searchParams;
+  expect(first.get("from")).not.toBe(first.get("to"));
+  expect(first.get("date")).toBeNull();
+  const states = await days.evaluateAll((buttons) =>
+    buttons.map((button) => ({
+      label: button.getAttribute("aria-label") || "",
+      disabled: (button as HTMLButtonElement).disabled,
+    })),
+  );
+  const weekends = states.filter((day) => /^(Saturday|Sunday)/.test(day.label));
+  expect(weekends.length).toBeGreaterThan(0);
+  expect(weekends.filter((day) => !day.disabled)).toEqual([]);
+  const pressedNumber = Number(await chosen.textContent());
+  expect(pressedNumber).not.toBe(Number(fullyBooked.slice(-2)));
+  const bookedDay = page.getByRole("button", {
+    name: new Intl.DateTimeFormat("en-IN", {
+      dateStyle: "full",
+      timeZone: "UTC",
+    }).format(new Date(`${fullyBooked}T12:00:00Z`)),
+  });
+  if (await bookedDay.count()) await expect(bookedDay).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: /10:30 am with Engineer 1/i }),
+  ).toBeEnabled();
+});
+
+test("the calendar moves to the next month when this month is full", async ({
+  page,
+}) => {
+  const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  await page.route("**/api/availability?**", async (route) => {
+    const dates = requestedDates(route.request().url()).filter(
+      (date) => !isWeekend(date) && date.slice(0, 7) !== today.slice(0, 7),
+    );
+    await route.fulfill({
+      json: {
+        slots: dates.map((date) => ({
+          startAt: new Date(`${date}T10:30:00+05:30`).toISOString(),
+          presenter: "khushi@bizgenix.ai",
+        })),
+        timezone: "Asia/Kolkata",
+      },
+    });
+  });
+  await page.route("**/api/leads", (route) =>
+    route.fulfill({
+      json: {
+        leadId: "test-lead",
+        statusToken: "test-token",
+        eventId: "lead:test-lead",
+        preview: false,
+      },
+    }),
+  );
+  await openBooking(page);
+  await fillDetails(page);
+  await continueToCalendar(page);
+  await expect(page.locator('.calendar-day[aria-pressed="true"]')).toHaveCount(
+    1,
+  );
+  await expect(
+    page.getByRole("button", { name: "Previous month" }),
+  ).toBeEnabled();
+  const firstOfNextMonth = new Date(`${today.slice(0, 7)}-01T12:00:00Z`);
+  firstOfNextMonth.setUTCMonth(firstOfNextMonth.getUTCMonth() + 1);
+  while ([0, 6].includes(firstOfNextMonth.getUTCDay()))
+    firstOfNextMonth.setUTCDate(firstOfNextMonth.getUTCDate() + 1);
+  await expect(page.locator('.calendar-day[aria-pressed="true"]')).toHaveText(
+    String(firstOfNextMonth.getUTCDate()),
+  );
 });
 
 test("an ambiguous calendar response locks and retries the same host and time", async ({
@@ -190,10 +327,11 @@ test("an ambiguous calendar response locks and retries the same host and time", 
       });
   });
 
-  await openCalendar(page);
-  await selectFirstSlot(page);
+  await openBooking(page);
   await fillDetails(page);
-  const submit = page.getByRole("button", { name: /Book with Engineer 1/ });
+  await continueToCalendar(page);
+  await page.getByRole("button", { name: /10:30 am with Engineer 1/i }).click();
+  const submit = page.getByRole("button", { name: "Book this time" });
   await submit.scrollIntoViewIfNeeded();
   const position = (await submit.boundingBox())!;
   await page.mouse.dblclick(
@@ -235,7 +373,7 @@ test("availability is public but booking still requires a valid booking session"
   expect(booking.status()).toBe(401);
 });
 
-test("unavailable calendars offer retry and the existing plan enquiry", async ({
+test("unavailable calendars offer retry and keep the saved lead", async ({
   page,
 }) => {
   let attempts = 0;
@@ -249,16 +387,31 @@ test("unavailable calendars offer retry and the existing plan enquiry", async ({
       },
     });
   });
-  await openCalendar(page);
+  let leadRequests = 0;
+  await page.route("**/api/leads", (route) => {
+    leadRequests++;
+    return route.fulfill({
+      json: {
+        leadId: "test-lead",
+        statusToken: "test-token",
+        eventId: "lead:test-lead",
+        preview: false,
+      },
+    });
+  });
+  await openBooking(page);
+  await fillDetails(page);
+  await continueToCalendar(page);
+  expect(leadRequests).toBe(1);
   await expect(
     page.getByText("Reconnect the sales Google account.", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Check availability again" }).click();
-  await expect.poll(() => attempts).toBe(2);
-  await page.getByRole("button", { name: "Ask about CRM plans" }).click();
   await expect(
-    page.getByRole("combobox", { name: "Plan interest" }),
+    page.getByText("Your details are saved, so our team can still call you."),
   ).toBeVisible();
+  const before = attempts;
+  await page.getByRole("button", { name: "Check availability again" }).click();
+  await expect.poll(() => attempts).toBe(before + 1);
   await expect(
     page.getByRole("heading", { name: "You’re booked." }),
   ).toHaveCount(0);

@@ -51,7 +51,7 @@ export default function Home() {
   ];
   return (
     <ActionProvider config={site}>
-      <Tracking gtmId={site.gtmId} />
+      <Tracking gtmId={site.gtmId} metaPixelId={site.metaPixelId} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

@@ -10,6 +10,7 @@ import {
 import { MemoryStore } from "@/infrastructure/memory";
 import { LocalLimiter, UpstashLimiter } from "@/infrastructure/limiter";
 import { MockCrmGateway } from "@/infrastructure/crm/mock";
+import { withLeadsSheet } from "@/infrastructure/crm/sheet-mirror";
 import { HttpCrmGateway } from "@/infrastructure/crm/http/gateway";
 import { ExternalDelivery } from "@/infrastructure/delivery";
 import { CreateOrUpdateLead } from "@/application/CreateOrUpdateLead";
@@ -28,10 +29,12 @@ function makeContainer() {
           env.UPSTASH_REDIS_REST_TOKEN,
         )
       : new LocalLimiter();
-  const crm =
+  const crm = withLeadsSheet(
     env.CRM_ADAPTER === "http"
       ? new HttpCrmGateway(env.CRM_BASE_URL!, env.CRM_API_KEY!)
-      : new MockCrmGateway();
+      : new MockCrmGateway(),
+    env,
+  );
   const delivery = db
     ? new ExternalDelivery(db, crm)
     : { send: async () => {} };

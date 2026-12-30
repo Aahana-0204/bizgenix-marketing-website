@@ -26,6 +26,9 @@ const server = spawn(
       GOOGLE_REDIRECT_URI: "http://localhost:3100/auth/google/callback",
       SALES_EMAIL: "qa-sales@example.test",
       CRM_ADAPTER: "mock",
+      // Never copy test leads into the real marketing Google Sheet.
+      LEADS_SHEET_WEBHOOK_URL: "",
+      LEADS_SHEET_SECRET: "",
       CRM_BASE_URL: "",
       CRM_API_KEY: "",
       RESEND_API_KEY: "",

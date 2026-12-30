@@ -8,8 +8,15 @@ import {
   track,
   type Consent,
 } from "@/lib/tracking";
+import { loadMetaPixel } from "@/lib/meta-pixel";
 import { Icon } from "./ui/Icon";
-export function Tracking({ gtmId }: { gtmId?: string }) {
+export function Tracking({
+  gtmId,
+  metaPixelId,
+}: {
+  gtmId?: string;
+  metaPixelId?: string;
+}) {
   const [choice, setChoice] = useState<Consent | null | undefined>(undefined);
   const [settings, setSettings] = useState(false);
   const bannerRef = useRef<HTMLElement>(null);
@@ -30,6 +37,9 @@ export function Tracking({ gtmId }: { gtmId?: string }) {
       window.removeEventListener("bizgenix-demo-tour", trackTour);
     };
   }, []);
+  useEffect(() => {
+    if (metaPixelId && choice === "accepted") loadMetaPixel(metaPixelId);
+  }, [metaPixelId, choice]);
   useLayoutEffect(() => {
     const banner = bannerRef.current;
     if (!bannerOpen || !banner) return;

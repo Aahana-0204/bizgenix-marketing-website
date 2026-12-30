@@ -1,6 +1,6 @@
 # Tracking setup and acceptance tests
 
-Marketing owns identifiers, destinations, conversion definitions and publishing. The application emits events only after analytics/advertising acceptance; GTM and Meta must use the same consent policy. There is no direct GA4/Pixel installation outside GTM. Purchase is intentionally never emitted.
+Marketing owns identifiers, destinations, conversion definitions and publishing. The application emits events only after analytics/advertising acceptance; GTM and Meta must use the same consent policy. The Meta Pixel is loaded by the app (`src/lib/meta-pixel.ts`) when `META_PIXEL_ID` is set, and sends `Lead` and `Schedule`; do not add a Pixel tag in GTM. There is no direct GA4 installation outside GTM. Purchase is intentionally never emitted.
 
 ## GTM variables
 
@@ -8,18 +8,18 @@ Create Version 2 Data Layer Variables named `DLV - lead_id`, `DLV - kind`, `DLV 
 
 ## Triggers and tags
 
-| Event                  | GTM trigger                                                   | Tags and settings                                                                                                                                                                |
-| ---------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| page_view              | Google tag initialization after GTM loads on accepted consent | Google tag with approved GA4 ID; send initial page_view once; do not add another page-view tag or history trigger on this single page                                            |
-| get_started_click      | Custom Event equals get_started_click                         | GA4 Event with same event name; micro-conversion only                                                                                                                            |
-| generate_lead          | Custom Event equals generate_lead                             | GA4 Event with lead_id/kind/event_id; approved lead conversion tags if desired; accepted API response only                                                                       |
-| demo_booking_confirmed | Custom Event equals demo_booking_confirmed                    | GA4 Event with event_id; Google Ads conversion tag with approved ID/label and transaction ID = DLV event_id; Meta custom event with exactly this name and eventID = DLV event_id |
-| purchase               | No trigger / disabled tag                                     | No implementation until backend-verified payment exists                                                                                                                          |
-| consent_granted        | Optional Custom Event                                         | Diagnostics or initialize consent-aware tags; do not trigger a second page_view                                                                                                  |
+| Event                  | GTM trigger                                                   | Tags and settings                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| page_view              | Google tag initialization after GTM loads on accepted consent | Google tag with approved GA4 ID; send initial page_view once; do not add another page-view tag or history trigger on this single page |
+| get_started_click      | Custom Event equals get_started_click                         | GA4 Event with same event name; micro-conversion only                                                                                 |
+| generate_lead          | Custom Event equals generate_lead                             | GA4 Event with lead_id/kind/event_id; approved lead conversion tags if desired; accepted API response only                            |
+| demo_booking_confirmed | Custom Event equals demo_booking_confirmed                    | GA4 Event with event_id; Google Ads conversion tag with approved ID/label and transaction ID = DLV event_id                           |
+| purchase               | No trigger / disabled tag                                     | No implementation until backend-verified payment exists                                                                               |
+| consent_granted        | Optional Custom Event                                         | Diagnostics or initialize consent-aware tags; do not trigger a second page_view                                                       |
 
 Configure each tag’s built-in/additional consent checks. Ads tags require ad_storage, ad_user_data and ad_personalization; analytics requires analytics_storage. Configure Conversion Linker with consent. Reject defaults to denied and GTM is not loaded until acceptance. Revoking consent updates all four settings to denied; tags already loaded must obey the update. Disable any duplicate Cal.com GTM app for this conversion.
 
-In GA4 Admin → Events/Key events, mark agreed accepted-lead and confirmed-demo events. In Google Ads choose the approved counting/attribution settings. For Meta use an approved Pixel template that supports a custom event name and browser event ID. Server CAPI sends the same custom name and Cal UID. A reschedule/cancel is not a new initial conversion for that UID. Provider reschedules that create a new UID require marketing review of desired campaign counting; validate the real lifecycle.
+In GA4 Admin → Events/Key events, mark agreed accepted-lead and confirmed-demo events. In Google Ads choose the approved counting/attribution settings. Server CAPI sends the standard `Schedule` event with the same booking UID as the browser event. A reschedule/cancel is not a new initial conversion for that UID. Provider reschedules that create a new UID require marketing review of desired campaign counting; validate the real lifecycle.
 
 ## Consent and attribution checks
 

@@ -61,7 +61,13 @@ export default function DetailsForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...data,
-          attribution: attribution(),
+          attribution: {
+            ...attribution(),
+            // Meta requires the browser name on server-side website events.
+            ...(consentChoice() === "accepted"
+              ? { user_agent: navigator.userAgent.slice(0, 1000) }
+              : {}),
+          },
           analytics_consent: consentChoice() === "accepted",
         }),
         signal: AbortSignal.timeout(20000),

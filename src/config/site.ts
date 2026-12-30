@@ -32,6 +32,7 @@ export const site = {
       : env.BOOKING_WEEKDAYS.split(",").map(Number),
   },
   gtmId: env.NEXT_PUBLIC_GTM_ID,
+  metaPixelId: env.META_PIXEL_ID,
   logo:
     existsSync(join(process.cwd(), "public/brand/bizgenix-logo.png")) ||
     existsSync(join(process.cwd(), "public/brand/bizgenix-logo.svg")) ||

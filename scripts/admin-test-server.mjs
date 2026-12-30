@@ -146,6 +146,9 @@ const server = spawn(
       GOOGLE_CALENDAR_TOKEN_KEY: "",
       GOOGLE_REDIRECT_URI: "http://localhost:3110/auth/google/callback",
       CRM_ADAPTER: "mock",
+      // Never copy test leads into the real marketing Google Sheet.
+      LEADS_SHEET_WEBHOOK_URL: "",
+      LEADS_SHEET_SECRET: "",
       RESEND_API_KEY: "",
       EMAIL_FROM: "",
       UPSTASH_REDIS_REST_URL: "",

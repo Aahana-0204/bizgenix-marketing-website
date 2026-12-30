@@ -11,6 +11,7 @@ import {
 import { ExternalDelivery } from "@/infrastructure/delivery";
 import { HttpCrmGateway } from "@/infrastructure/crm/http/gateway";
 import { MockCrmGateway } from "@/infrastructure/crm/mock";
+import { withLeadsSheet } from "@/infrastructure/crm/sheet-mirror";
 import { CreateOrUpdateLead } from "@/application/CreateOrUpdateLead";
 import { ProcessOutbox } from "@/application/ProcessOutbox";
 import { LocalLimiter, UpstashLimiter } from "@/infrastructure/limiter";
@@ -32,10 +33,12 @@ export async function mongoServices() {
     models = mongoModels(connection),
     leads = new MongoLeadRepository(connection),
     jobs = new MongoOutboxRepository(connection);
-  const crm =
+  const crm = withLeadsSheet(
     env.CRM_ADAPTER === "http"
       ? new HttpCrmGateway(env.CRM_BASE_URL!, env.CRM_API_KEY!)
-      : new MockCrmGateway();
+      : new MockCrmGateway(),
+    env,
+  );
   const legacyDelivery = new ExternalDelivery(
     {
       getLead: async (id) =>

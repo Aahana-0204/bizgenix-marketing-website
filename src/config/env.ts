@@ -152,9 +152,20 @@ export const envSchema = z
       .regex(/^v[0-9]+\.[0-9]+$/)
       .default("v23.0"),
     META_CAPI_TOKEN: optionalText,
-    META_PIXEL_ID: optionalText,
+    META_PIXEL_ID: z.preprocess(
+      (v) => (v === "" ? undefined : v),
+      z
+        .string()
+        .regex(/^[0-9]{10,20}$/, "Use the numeric dataset ID")
+        .optional(),
+    ),
     META_CAPI_ACCESS_TOKEN: optionalText,
     META_TEST_EVENT_CODE: optionalText,
+    LEADS_SHEET_WEBHOOK_URL: optionalUrl,
+    LEADS_SHEET_SECRET: z.preprocess(
+      (v) => (v === "" ? undefined : v),
+      z.string().min(24).optional(),
+    ),
   })
   .superRefine((env, ctx) => {
     if (env.MONGODB_URI && env.SCHEDULING_PROVIDER !== "google")
@@ -177,6 +188,10 @@ export const envSchema = z
           message: "Required for this configuration",
         });
     };
+    if (env.LEADS_SHEET_WEBHOOK_URL || env.LEADS_SHEET_SECRET) {
+      require("LEADS_SHEET_WEBHOOK_URL");
+      require("LEADS_SHEET_SECRET");
+    }
     if (env.CRM_ADAPTER === "http") {
       require("CRM_BASE_URL");
       require("CRM_API_KEY");

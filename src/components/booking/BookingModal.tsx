@@ -71,11 +71,11 @@ export default function BookingModal({
     ? acceptedTimezone(booking.timezone)
     : "Asia/Kolkata";
   const stepLabels = googleBooking
-    ? ["Date & time", "Details", "Confirmation"]
+    ? ["Details", "Date & time", "Confirmation"]
     : ["Presenter", "Details", "Date & time", "Confirmation"];
   const calendarUnavailable = !googleBooking && !config.calPresenters.length;
   const headings = googleBooking
-    ? ["Choose an open time.", "Review and book", "Booking confirmation"]
+    ? ["Your contact details", "Choose an open time.", "Booking confirmation"]
     : [
         "Choose your presenter",
         "Your contact details",
@@ -129,7 +129,6 @@ export default function BookingModal({
       ) : googleBooking ? (
         <GoogleCalendarSlots
           config={config}
-          onPlanEnquiry={onPlanEnquiry}
           onConfirmed={(confirmed) => {
             setStep(3);
             setBooking(confirmed);

@@ -1,4 +1,5 @@
 "use client";
+import { revokeMetaPixel, trackMeta } from "./meta-pixel";
 export type Consent = "accepted" | "rejected";
 const sentEvents = new Set<string>();
 export const attributionKeys = [
@@ -45,6 +46,7 @@ export function track(
   const entry = { event, ...data };
   window.dataLayer ||= [];
   window.dataLayer.push(entry);
+  trackMeta(event, data.event_id);
   if (process.env.NODE_ENV !== "production" && window.__trackingDebug)
     console.info("[tracking]", entry);
 }
@@ -103,6 +105,7 @@ export function changeConsent(choice: Consent) {
     ad_personalization: status,
   });
   if (choice === "rejected") {
+    revokeMetaPixel();
     for (const key of ["bizgenix-attribution", "_fbp", "_fbc"])
       document.cookie = `${key}=; Max-Age=0; Path=/; SameSite=Lax`;
   } else {

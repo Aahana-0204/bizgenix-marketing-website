@@ -106,7 +106,7 @@ export class ExternalDelivery implements Delivery {
           body: JSON.stringify({
             data: [
               {
-                event_name: "demo_booking_confirmed",
+                event_name: "Schedule",
                 event_time: Math.floor(booking.eventAt.getTime() / 1000),
                 event_id: booking.calBookingUid,
                 action_source: "website",
@@ -116,6 +116,7 @@ export class ExternalDelivery implements Delivery {
                   external_id: [hash(lead.id)],
                   fbp: lead.attribution._fbp,
                   fbc: lead.attribution._fbc,
+                  client_user_agent: lead.attribution.user_agent,
                 },
               },
             ],
