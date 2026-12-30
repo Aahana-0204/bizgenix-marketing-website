@@ -1,4 +1,5 @@
 import { Action, ActionProvider } from "@/components/actions/Actions";
+import { WhatsAppLink } from "@/components/actions/WhatsApp";
 import { Hero } from "@/components/sections/Hero";
 import { Problem } from "@/components/sections/Problem";
 import { Features } from "@/components/sections/Features";
@@ -96,9 +97,10 @@ export default function Home() {
                   </a>
                 )}
                 {site.contactPhone && (
-                  <a href={`tel:${site.contactPhone.replace(/[^+0-9]/g, "")}`}>
-                    {site.contactPhone}
-                  </a>
+                  // Calls to this number are not answered; the AI agent replies on WhatsApp.
+                  <WhatsAppLink surface="footer">
+                    WhatsApp {site.contactPhone}
+                  </WhatsAppLink>
                 )}
                 {site.privacyUrl && (
                   <a href={site.privacyUrl}>Privacy Policy</a>
@@ -114,6 +116,10 @@ export default function Home() {
           Book Free Demo
           <Icon name="arrow" size={18} />
         </Action>
+        <WhatsAppLink surface="mobile_bar" className="mobile-whatsapp">
+          <Icon name="message" size={16} />
+          WhatsApp
+        </WhatsAppLink>
         <Action kind="start" className="mobile-start">
           Get Started
         </Action>

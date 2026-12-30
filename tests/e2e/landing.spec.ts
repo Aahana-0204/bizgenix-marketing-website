@@ -396,7 +396,7 @@ test("first-visit consent leaves hero and mobile CTA controls reachable", async 
   ];
   if (mobile)
     controls.push(
-      ...(await page.locator(".mobile-cta").getByRole("button").all()),
+      ...(await page.locator(".mobile-cta").locator("button, a").all()),
     );
   for (const control of controls) {
     await expect(control).toBeInViewport({ ratio: 1 });
@@ -678,5 +678,57 @@ test("mobile drawer, CTA and narrow-screen overflow", async ({
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
-  ).toBe(true);
+  ).toBe(true); // The fixed bar clips instead of scrolling, so check each control fits.
+  for (const control of await page
+    .locator(".mobile-cta")
+    .locator("button, a")
+    .all()) {
+    const box = (await control.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+  }
+});
+test("WhatsApp links open the AI agent chat and track a contact click", async ({
+  page,
+  context,
+}, info) => {
+  const chat =
+    "https://wa.me/918780671906?text=Hi%2C%20mujhe%20Bizgenix%20CRM%20ka%20free%20demo%20chahiye";
+  await context.route("https://wa.me/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "WhatsApp" }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Accept", exact: true }).click();
+  const mobile = info.project.name === "mobile";
+  // On phones the hero copy is hidden and the bottom bar carries WhatsApp.
+  const hero = page.locator(".hero-copy a.whatsapp");
+  await expect(hero).toHaveText("Chat on WhatsApp");
+  await expect(hero).toHaveAttribute("href", chat);
+  if (mobile) await expect(hero).toBeHidden();
+  else await expect(hero).toBeVisible();
+  await expect(hero).toHaveAttribute("target", "_blank");
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.locator('a[href^="tel:"]')).toHaveCount(0);
+  await expect(footer.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute(
+    "href",
+    chat,
+  );
+  const link = mobile
+    ? page.locator(".mobile-cta").getByRole("link", { name: "WhatsApp" })
+    : hero;
+  await expect(link).toHaveAttribute("href", chat);
+  const popup = page.waitForEvent("popup");
+  await link.click();
+  expect((await popup).url()).toBe(chat);
+  const clicks = await page.evaluate(() =>
+    window.dataLayer.filter(
+      (entry) => (entry as { event?: string }).event === "whatsapp_click",
+    ),
+  );
+  expect(clicks).toEqual([
+    {
+      event: "whatsapp_click",
+      surface: mobile ? "mobile_bar" : "hero",
+    },
+  ]);
 });

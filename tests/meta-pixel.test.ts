@@ -35,6 +35,19 @@ describe("Meta pixel", () => {
       ["track", "Schedule", {}, { eventID: "google:1" }],
     ]);
   });
+  it("reports a WhatsApp click as a Contact event", async () => {
+    const { track } = await import("@/lib/tracking");
+    const { loadMetaPixel } = await import("@/lib/meta-pixel");
+    consent = "accepted";
+    loadMetaPixel("1234567890");
+    track("whatsapp_click", { surface: "hero" });
+    expect(window.fbq!.queue.at(-1)).toEqual([
+      "track",
+      "Contact",
+      {},
+      undefined,
+    ]);
+  });
   it("sends nothing without consent and revokes on rejection", async () => {
     const { track, changeConsent } = await import("@/lib/tracking");
     const { loadMetaPixel } = await import("@/lib/meta-pixel");

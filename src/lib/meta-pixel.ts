@@ -17,6 +17,7 @@ declare global {
 const metaEvents: Record<string, string> = {
   generate_lead: "Lead",
   demo_booking_confirmed: "Schedule",
+  whatsapp_click: "Contact",
 };
 /** Call only after the visitor accepts advertising cookies. */
 export function loadMetaPixel(id: string) {

@@ -20,7 +20,7 @@ export function Hero() {
               <span>Are They Moving Forward?</span>
             </h1>
             <p className="hero-description">{landing.hero.body}</p>
-            <Buttons />
+            <Buttons whatsapp />
             <p className="hero-note">
               <Icon name="shield" size={15} />
               {landing.hero.note}
