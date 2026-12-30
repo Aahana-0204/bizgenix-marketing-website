@@ -1,5 +1,6 @@
 import { Action, ActionProvider } from "@/components/actions/Actions";
 import { WhatsAppLink } from "@/components/actions/WhatsApp";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { Hero } from "@/components/sections/Hero";
 import { Problem } from "@/components/sections/Problem";
 import { Features } from "@/components/sections/Features";
@@ -117,12 +118,9 @@ export default function Home() {
           <Icon name="arrow" size={18} />
         </Action>
         <WhatsAppLink surface="mobile_bar" className="mobile-whatsapp">
-          <Icon name="message" size={16} />
+          <WhatsAppIcon size={16} />
           WhatsApp
         </WhatsAppLink>
-        <Action kind="start" className="mobile-start">
-          Get Started
-        </Action>
       </div>
     </ActionProvider>
   );

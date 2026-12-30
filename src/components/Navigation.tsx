@@ -25,9 +25,6 @@ export function Navigation({
           ))}
         </nav>
         <div className="nav-actions">
-          <Action kind="start" className="nav-start">
-            Get Started
-          </Action>
           <Action className="button small">
             Book Free Demo
             <Icon name="arrow" size={16} />
@@ -62,9 +59,6 @@ export function Navigation({
                 <Action className="button">
                   Book Free Demo
                   <Icon name="arrow" />
-                </Action>
-                <Action kind="start" className="button secondary">
-                  Get Started
                 </Action>
               </div>
             </Dialog.Content>

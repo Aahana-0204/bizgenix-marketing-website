@@ -48,7 +48,7 @@ test("hero particles compose, animate and pause without blocking the hero links"
     ratio: 1,
   });
   const book = masthead.getByRole("button", { name: "Book Free Demo" });
-  const start = masthead.getByText("Get Started", { exact: true });
+  const start = masthead.getByRole("link", { name: "Chat on WhatsApp" });
   await expect(book).toBeInViewport({ ratio: 1 });
   await expect(start).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(

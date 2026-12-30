@@ -283,12 +283,6 @@ h2 {
   align-items: center;
   gap: 22px;
 }
-.nav-start {
-  font-size: 11px;
-  background: none;
-  color: var(--ink);
-  min-height: 44px;
-}
 .menu-trigger {
   display: none;
   background: none;
@@ -2367,9 +2361,6 @@ h2 {
   .nav-actions {
     gap: 12px;
   }
-  .nav-start {
-    display: none;
-  }
   .nav-inner {
     width: calc(100% - 48px);
     gap: 20px;
@@ -2412,9 +2403,6 @@ h2 {
   }
   .menu-trigger {
     display: flex;
-  }
-  .nav-start {
-    display: block;
   }
   .hero-product {
     margin-top: 38px;
@@ -2527,9 +2515,6 @@ h2 {
   }
   .nav-actions .button {
     display: none;
-  }
-  .nav-start {
-    font-size: 10px;
   }
   .menu-trigger {
     min-width: 44px;
@@ -3030,17 +3015,14 @@ h2 {
     gap: 22px;
     border-radius: 6px;
   }
-  .mobile-start {
-    background: none;
-    font-size: 10px;
-    min-height: 44px;
-    min-width: 64px;
-    color: #3e6332;
+  /* Stack Book Free Demo and Chat on WhatsApp full width on phones. */
+  .hero .button-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
-  /* On phones WhatsApp sits in the fixed bottom bar, so the hero keeps both
-     main buttons above the fold. */
-  .hero .button-pair .whatsapp {
-    display: none;
+  .hero .button-pair .button {
+    justify-content: center;
   }
   .mobile-whatsapp {
     display: inline-flex;
@@ -3181,9 +3163,6 @@ h2 {
   }
 }
 @media (max-width: 360px) {
-  .nav-start {
-    display: none;
-  }
   .form-grid {
     grid-template-columns: 1fr;
   }
@@ -3270,9 +3249,6 @@ h2 {
 .desktop-nav a {
   font-size: 12px;
   transition: color 0.2s;
-}
-.nav-start {
-  font-size: 12px;
 }
 .button {
   border-radius: 9px;
@@ -3442,8 +3418,6 @@ h2 {
 .cookie-copy p {
   font-size: 11px;
 }
-@media (min-width: 1600px) {
-}
 @media (max-width: 1190px) {
   .desktop-nav a {
     font-size: 11px;
@@ -3540,26 +3514,6 @@ h2 {
   }
   .mobile-cta > .button {
     font-size: 12px;
-  }
-}
-/* Fit Book Free Demo, WhatsApp and Get Started on the smallest phones. */
-@media (max-width: 360px) {
-  .mobile-cta {
-    gap: 8px;
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-  .mobile-cta > .button {
-    gap: 8px;
-    padding-left: 10px;
-    padding-right: 10px;
-  }
-  .mobile-cta > .button svg {
-    display: none;
-  }
-  .mobile-start {
-    min-width: 0;
-    padding: 0 4px;
   }
 }
 @media (max-width: 360px) {

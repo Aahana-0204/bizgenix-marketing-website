@@ -345,33 +345,6 @@ test("demo booking saves contact details first, then shows host availability", a
   await page.getByRole("button", { name: "Close enquiry" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
-for (const choice of ["Accept", "Reject"] as const) {
-  test(`Get Started forwards current campaign to CRM registration after ${choice}`, async ({
-    page,
-  }) => {
-    await page.goto("/?utm_source=qa&utm_campaign=launch&private_field=omit");
-    await page.getByRole("button", { name: choice, exact: true }).click();
-    expect(
-      (await page.context().cookies()).some(
-        (cookie) => cookie.name === "bizgenix-attribution",
-      ),
-    ).toBe(choice === "Accept");
-    await page.route("https://crm.bizgenix.ai/register**", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "text/html",
-        body: "Registered",
-      }),
-    );
-    await page
-      .getByRole("button", { name: "Get Started", exact: true })
-      .first()
-      .click();
-    await expect(page).toHaveURL(
-      "https://crm.bizgenix.ai/register?utm_source=qa&utm_campaign=launch",
-    );
-  });
-}
 test("first-visit consent leaves hero and mobile CTA controls reachable", async ({
   page,
 }, info) => {
@@ -390,7 +363,7 @@ test("first-visit consent leaves hero and mobile CTA controls reachable", async 
   });
   const controls = [
     hero.getByRole("button", { name: "Book Free Demo" }),
-    hero.getByRole("button", { name: "Get Started" }),
+    hero.getByRole("link", { name: "Chat on WhatsApp" }),
     banner.getByRole("button", { name: "Accept", exact: true }),
     banner.getByRole("button", { name: "Reject", exact: true }),
   ];
@@ -700,12 +673,20 @@ test("WhatsApp links open the AI agent chat and track a contact click", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Accept", exact: true }).click();
   const mobile = info.project.name === "mobile";
-  // On phones the hero copy is hidden and the bottom bar carries WhatsApp.
-  const hero = page.locator(".hero-copy a.whatsapp");
-  await expect(hero).toHaveText("Chat on WhatsApp");
+  // The hero offers Book Free Demo and WhatsApp, on every screen size.
+  const hero = page
+    .locator(".hero-copy")
+    .getByRole("link", { name: "Chat on WhatsApp" });
+  await expect(hero).toBeVisible();
   await expect(hero).toHaveAttribute("href", chat);
-  if (mobile) await expect(hero).toBeHidden();
-  else await expect(hero).toBeVisible();
+  await expect(hero.locator("svg.whatsapp-icon")).toHaveCount(1);
+  const heroBox = (await hero.boundingBox())!;
+  expect(heroBox.x).toBeGreaterThanOrEqual(0);
+  expect(heroBox.x + heroBox.width).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+  // Get Started was removed from the whole page.
+  await expect(page.getByText("Get Started")).toHaveCount(0);
   await expect(hero).toHaveAttribute("target", "_blank");
   const footer = page.getByRole("contentinfo");
   await expect(footer.locator('a[href^="tel:"]')).toHaveCount(0);

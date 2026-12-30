@@ -11,10 +11,6 @@ export function Buttons({ whatsapp = false }: { whatsapp?: boolean }) {
       {whatsapp && (
         <WhatsAppLink surface="hero" className="button secondary whatsapp" />
       )}
-      <Action kind="start" className="button secondary">
-        Get Started
-        <Icon name="right" size={18} />
-      </Action>
     </div>
   );
 }

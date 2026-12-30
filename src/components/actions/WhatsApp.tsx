@@ -1,6 +1,6 @@
 "use client";
 import { track } from "@/lib/tracking";
-import { Icon } from "../ui/Icon";
+import { WhatsAppIcon } from "../ui/WhatsAppIcon";
 
 /**
  * The Bizgenix AI agent answers this number, not a person. Keep the prefilled
@@ -14,7 +14,7 @@ export function WhatsAppLink({
   className = "",
   children = (
     <>
-      <Icon name="message" size={18} />
+      <WhatsAppIcon size={19} />
       Chat on WhatsApp
     </>
   ),
