@@ -183,6 +183,9 @@ test("guests enter details before choosing a host slot and retry a taken slot", 
 test("only days with a free slot can be chosen and the first one opens", async ({
   page,
 }) => {
+  // Pin "today" to mid-month: on the last day of a month the first request
+  // would cover only that one day.
+  await page.clock.setFixedTime(new Date("2027-01-13T12:00:00+05:30"));
   let fullyBooked = "";
   const requests: string[] = [];
   await page.route("**/api/availability?**", async (route) => {
