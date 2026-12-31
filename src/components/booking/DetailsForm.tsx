@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { leadSchema, type LeadInput, type ValidLead } from "@/shared/schemas";
 import { formContent as copy } from "@/content/landing";
@@ -35,7 +35,6 @@ export default function DetailsForm({
     register,
     control,
     handleSubmit,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<LeadInput, unknown, ValidLead>({
     resolver: zodResolver(leadSchema),
@@ -50,8 +49,8 @@ export default function DetailsForm({
       mobile: "",
     },
   });
-  const canContinue =
-    watch("consent") && (kind !== "demo" || paidSoftwareAcknowledged);
+  const consent = useWatch({ control, name: "consent" });
+  const canContinue = consent && (kind !== "demo" || paidSoftwareAcknowledged);
   async function submit(data: ValidLead) {
     if (!canContinue) return;
     setFailure("");
