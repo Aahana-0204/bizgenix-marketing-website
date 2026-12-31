@@ -94,7 +94,9 @@ export class ExternalDelivery implements Delivery {
     if (job.type === "META_CAPI" && booking) {
       if (!lead.marketingConsent) return;
       const token = env.META_CAPI_TOKEN || env.META_CAPI_ACCESS_TOKEN;
-      if (!token || !env.META_PIXEL_ID) throw new Error("META_NOT_CONFIGURED");
+      // Meta is switched off by leaving its values empty: skip the event
+      // rather than retrying it and raising a failure alert.
+      if (!token || !env.META_PIXEL_ID) return;
       const response = await fetch(
         `https://graph.facebook.com/${env.META_API_VERSION}/${env.META_PIXEL_ID}/events`,
         {
